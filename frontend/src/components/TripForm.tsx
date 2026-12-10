@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Autocomplete, Box, Button, IconButton, InputBase, Stack, Tooltip, Typography } from "@mui/material";
+import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
 import CalendarTodayRoundedIcon from "@mui/icons-material/CalendarTodayRounded";
 import ChevronLeftRoundedIcon from "@mui/icons-material/ChevronLeftRounded";
 import KeyboardArrowDownRoundedIcon from "@mui/icons-material/KeyboardArrowDownRounded";
@@ -37,24 +38,14 @@ interface TripFormProps {
   onSelectPreset: (preset: TripPreset) => void;
 }
 
-const inputBoxSx = {
-  bgcolor: "var(--surface-pill)",
-  borderRadius: "10px",
-  border: "1.5px solid transparent",
-  transition: "border-color 140ms ease, background-color 140ms ease",
-  "&:focus-within": {
-    bgcolor: "var(--surface-card)",
-    borderColor: "var(--accent-primary)",
-  },
-};
-
 const paramChipSx = {
-  display: "inline-flex",
+  display: "flex",
   alignItems: "center",
-  gap: 0.45,
-  px: 1,
-  py: 0.5,
-  borderRadius: "8px",
+  justifyContent: "space-between",
+  gap: 0.4,
+  px: 1.1,
+  py: 0.6,
+  borderRadius: "9px",
   border: "1px solid var(--border-hairline)",
   bgcolor: "var(--surface-pill)",
   color: "var(--text-primary)",
@@ -85,40 +76,47 @@ export function TripForm(props: TripFormProps) {
   const weightLabel = `${Math.round((Number.isFinite(props.loadWeightLb) ? props.loadWeightLb : 0) / 1000)}k lb`;
 
   return (
-    <Stack spacing={1.25}>
+    <Stack spacing={1.5}>
       <Stack direction="row" alignItems="center" justifyContent="space-between">
         <Stack direction="row" alignItems="center" spacing={0.85}>
-          <LocalShippingRoundedIcon sx={{ fontSize: 17, color: "var(--accent-primary)" }} />
-          <Typography variant="caption" sx={{ fontWeight: 700, fontSize: "0.78rem", color: "var(--text-primary)" }}>
-            Truck Weather Routing
+          {props.hasRoutes ? (
+            <IconButton size="small" onClick={props.onCancelEdit} aria-label="Back to routes" sx={{ ml: -0.75 }}>
+              <ArrowBackRoundedIcon sx={{ fontSize: 18 }} />
+            </IconButton>
+          ) : (
+            <LocalShippingRoundedIcon sx={{ fontSize: 17, color: "var(--accent-primary)" }} />
+          )}
+          <Typography variant="subtitle2" sx={{ fontWeight: 700, fontSize: "0.85rem" }}>
+            {props.hasRoutes ? "Edit Route" : "Truck Weather Routing"}
           </Typography>
         </Stack>
-        <Stack direction="row" alignItems="center" spacing={0.5}>
-          {props.hasRoutes && (
-            <Typography
-              variant="caption"
-              onClick={props.onCancelEdit}
-              sx={{ cursor: "pointer", color: "var(--accent-primary)", fontWeight: 600, px: 0.75 }}
-            >
-              Cancel
-            </Typography>
-          )}
-          <Tooltip title="Hide panel">
-            <IconButton size="small" onClick={props.onCollapse} aria-label="Collapse rail">
-              <ChevronLeftRoundedIcon fontSize="small" />
-            </IconButton>
-          </Tooltip>
-        </Stack>
+
+        <Tooltip title="Hide panel">
+          <IconButton size="small" onClick={props.onCollapse} aria-label="Collapse rail">
+            <ChevronLeftRoundedIcon fontSize="small" />
+          </IconButton>
+        </Tooltip>
       </Stack>
 
-      <Stack direction="row" alignItems="center" spacing={1}>
-        <Stack alignItems="center" spacing={0.5} sx={{ width: 14, flexShrink: 0 }}>
-          <Box sx={{ width: 9, height: 9, borderRadius: "50%", bgcolor: "var(--pin-origin)" }} />
+      {/* Unified Uber-style connected Origin/Destination card */}
+      <Stack
+        direction="row"
+        alignItems="center"
+        sx={{
+          bgcolor: "var(--surface-pill)",
+          borderRadius: "12px",
+          border: "1px solid var(--border-hairline)",
+          overflow: "hidden",
+          "&:focus-within": { borderColor: "var(--accent-primary)", bgcolor: "var(--surface-card)" },
+        }}
+      >
+        <Stack alignItems="center" spacing={0.45} sx={{ pl: 1.5, pr: 0.75, flexShrink: 0 }}>
+          <Box sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: "var(--pin-origin)" }} />
           <Box sx={{ width: 2, height: 22, borderLeft: "2px dotted var(--text-muted)" }} />
           <LocationOnRoundedIcon sx={{ fontSize: 15, color: "var(--pin-dest)" }} />
         </Stack>
 
-        <Stack spacing={0.75} sx={{ flex: 1 }}>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
           <Autocomplete
             freeSolo
             size="small"
@@ -128,7 +126,7 @@ export function TripForm(props: TripFormProps) {
             onChange={(_, v) => props.onOriginChange(typeof v === "string" ? v : v ?? "")}
             onInputChange={(_, v) => props.onOriginChange(v)}
             renderInput={(params) => (
-              <Box ref={params.InputProps.ref} sx={{ ...inputBoxSx, display: "flex", alignItems: "center", pl: 1.25, pr: 0.25, py: 0.35 }}>
+              <Box ref={params.InputProps.ref} sx={{ display: "flex", alignItems: "center", pr: 0.5, py: 0.55 }}>
                 <InputBase inputProps={params.inputProps} placeholder="Origin city or GPS" fullWidth sx={{ fontSize: "0.85rem", fontWeight: 500 }} />
                 <Tooltip title="Use my current location">
                   <IconButton size="small" onClick={props.onUseMyLocation} aria-label="Use current location">
@@ -138,6 +136,7 @@ export function TripForm(props: TripFormProps) {
               </Box>
             )}
           />
+          <Box sx={{ height: "1px", bgcolor: "var(--border-hairline)", mr: 1 }} />
           <Autocomplete
             freeSolo
             size="small"
@@ -147,42 +146,53 @@ export function TripForm(props: TripFormProps) {
             onChange={(_, v) => props.onDestinationChange(typeof v === "string" ? v : v ?? "")}
             onInputChange={(_, v) => props.onDestinationChange(v)}
             renderInput={(params) => (
-              <Box ref={params.InputProps.ref} sx={{ ...inputBoxSx, px: 1.25, py: 0.45 }}>
+              <Box ref={params.InputProps.ref} sx={{ pr: 1, py: 0.65 }}>
                 <InputBase inputProps={params.inputProps} placeholder="Destination city" fullWidth sx={{ fontSize: "0.85rem", fontWeight: 500 }} />
               </Box>
             )}
           />
-        </Stack>
+        </Box>
 
         <Tooltip title="Swap origin & destination">
           <IconButton
             size="small"
             onClick={props.onSwap}
             aria-label="Swap origin and destination"
-            sx={{ bgcolor: "var(--surface-pill)", "&:hover": { bgcolor: "var(--surface-pill-hover)" } }}
+            sx={{ mr: 0.75, color: "var(--text-secondary)", "&:hover": { color: "var(--text-primary)" } }}
           >
             <SwapVertRoundedIcon fontSize="small" />
           </IconButton>
         </Tooltip>
       </Stack>
 
-      <Stack direction="row" spacing={0.75} alignItems="center" flexWrap="wrap">
+      {/* Flush 3-column parameter controls */}
+      <Box sx={{ display: "grid", gridTemplateColumns: "1.35fr 1fr 0.9fr", gap: 0.75 }}>
         <Box component="button" type="button" onClick={(e) => openPop("dep", e.currentTarget)} sx={paramChipSx} className="tabular-nums">
-          <CalendarTodayRoundedIcon sx={{ fontSize: 12, color: "var(--text-secondary)" }} />
-          {depLabel}
-          <KeyboardArrowDownRoundedIcon sx={{ fontSize: 14, color: "var(--text-muted)" }} />
+          <Stack direction="row" alignItems="center" spacing={0.5} minWidth={0}>
+            <CalendarTodayRoundedIcon sx={{ fontSize: 12, color: "var(--text-secondary)", flexShrink: 0 }} />
+            <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              {depLabel}
+            </Box>
+          </Stack>
+          <KeyboardArrowDownRoundedIcon sx={{ fontSize: 14, color: "var(--text-muted)", flexShrink: 0 }} />
         </Box>
+
         <Box component="button" type="button" onClick={(e) => openPop("weight", e.currentTarget)} sx={paramChipSx} className="tabular-nums">
-          <ScaleRoundedIcon sx={{ fontSize: 13, color: "var(--text-secondary)" }} />
-          {weightLabel}
+          <Stack direction="row" alignItems="center" spacing={0.5}>
+            <ScaleRoundedIcon sx={{ fontSize: 13, color: "var(--text-secondary)" }} />
+            <span>{weightLabel}</span>
+          </Stack>
           <KeyboardArrowDownRoundedIcon sx={{ fontSize: 14, color: "var(--text-muted)" }} />
         </Box>
+
         <Box component="button" type="button" onClick={(e) => openPop("interval", e.currentTarget)} sx={paramChipSx} className="tabular-nums">
-          <StraightenRoundedIcon sx={{ fontSize: 13, color: "var(--text-secondary)" }} />
-          {props.intervalMiles} mi
+          <Stack direction="row" alignItems="center" spacing={0.5}>
+            <StraightenRoundedIcon sx={{ fontSize: 13, color: "var(--text-secondary)" }} />
+            <span>{props.intervalMiles} mi</span>
+          </Stack>
           <KeyboardArrowDownRoundedIcon sx={{ fontSize: 14, color: "var(--text-muted)" }} />
         </Box>
-      </Stack>
+      </Box>
 
       <Button
         variant="contained"
@@ -190,7 +200,7 @@ export function TripForm(props: TripFormProps) {
         disabled={props.loading}
         onClick={props.onSubmit}
         sx={{
-          py: 0.9,
+          py: 0.95,
           borderRadius: "var(--radius-pill)",
           bgcolor: "var(--accent-primary)",
           color: "var(--accent-primary-contrast)",

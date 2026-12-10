@@ -23,7 +23,7 @@ const INTERVAL_OPTIONS = [
 ];
 
 export function TripParamPopover(props: TripParamPopoverProps) {
-  const widthByKind = props.kind === "dep" ? 268 : props.kind === "weight" ? 236 : 228;
+  const widthByKind = props.kind === "dep" ? 284 : props.kind === "weight" ? 240 : 228;
 
   return (
     <Popover
@@ -34,7 +34,7 @@ export function TripParamPopover(props: TripParamPopoverProps) {
       slotProps={{
         paper: {
           sx: {
-            p: 1.5,
+            p: 1.75,
             mt: 0.75,
             borderRadius: "14px",
             width: widthByKind,
@@ -44,7 +44,11 @@ export function TripParamPopover(props: TripParamPopoverProps) {
       }}
     >
       {props.kind === "dep" && (
-        <DeparturePicker valueLocal={props.departureLocal} onChange={props.onDepartureChange} />
+        <DeparturePicker
+          valueLocal={props.departureLocal}
+          onChange={props.onDepartureChange}
+          onClose={props.onClose}
+        />
       )}
 
       {props.kind === "weight" && (
