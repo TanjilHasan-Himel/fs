@@ -1,0 +1,39 @@
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Python / Django
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+db.sqlite3
+staticfiles/
+
+# Node / Frontend
+node_modules/
+frontend/node_modules/
+frontend/dist/
+.vite/
+*.tsbuildinfo
+
+# Local assessment & agent rule files (kept local per repo hygiene)
+fs-assessment-spotter.pdf
+gemini-code-*.txt
+gemini-code-*.md
+GEMINI.md
+AGENTS.md
+UI_UX_SPEC.md
+.taste-skill/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
