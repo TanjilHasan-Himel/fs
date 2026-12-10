@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { classifyCheckpointClient, recalculateAnalysisForWeight } from "./recalculateRisk";
 import { buildHeatmapGeoJson, buildSegmentedRouteGeoJson } from "./mapGeometry";
+import { computeContinuousRiskScore, sampleHeatmapColor } from "./weatherFieldCanvas";
 import type { AnalyzeResponse } from "../types/routing";
 
 describe("classifyCheckpointClient (mirrors backend test_risk_engine.py)", () => {
@@ -216,5 +217,22 @@ describe("recalculateAnalysisForWeight & mapGeometry", () => {
     expect(lines.features).toHaveLength(1);
     const heat = buildHeatmapGeoJson(heavy.heatmap_grid, 1, "combined", 35000);
     expect(heat.features[0].properties?.intensity).toBe(1);
+  });
+
+  it("produces visible continuous heatmap colors across metrics and load overrides", () => {
+    expect(computeContinuousRiskScore(5, 0, 0, 20000)).toBeLessThan(1.4);
+    expect(computeContinuousRiskScore(20, 0, 0, 20000)).toBeGreaterThan(1.6);
+    expect(computeContinuousRiskScore(20, 0, 0, 20000)).toBeLessThan(2.0);
+    expect(computeContinuousRiskScore(46, 0, 0, 35000)).toBe(5.0);
+
+    const calmRisk = sampleHeatmapColor("combined", 10, 0, 0, 20000);
+    const stormRisk = sampleHeatmapColor("combined", 46, 0, 0, 35000);
+    const dryRain = sampleHeatmapColor("rain", 10, 0, 0, 20000);
+    const activeSnow = sampleHeatmapColor("snow", 10, 0, 0.25, 20000);
+
+    expect(calmRisk[3]).toBeGreaterThanOrEqual(180);
+    expect(stormRisk).toEqual([185, 28, 28, 250]);
+    expect(dryRain[3]).toBeGreaterThanOrEqual(90);
+    expect(activeSnow[3]).toBeGreaterThanOrEqual(185);
   });
 });

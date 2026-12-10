@@ -7,9 +7,9 @@ import {
   buildSegmentedRouteGeoJson,
   interpolateTruckAtHour,
 } from "../utils/mapGeometry";
-import { ensureMapLayers, getBasemapStyle } from "../utils/mapLayers";
+import { ensureMapLayers, getBasemapStyle, syncWeatherCanvasLayer } from "../utils/mapLayers";
 import { createRouteMarkers } from "../utils/mapMarkers";
-import { buildWeatherFieldImage, probeGridWeatherAt } from "../utils/weatherFieldCanvas";
+import { drawWeatherFieldToCanvas, probeGridWeatherAt } from "../utils/weatherFieldCanvas";
 import { classifyCheckpointClient } from "../utils/recalculateRisk";
 import { MapControls } from "./MapControls";
 import { WeatherParticlesOverlay } from "./WeatherParticlesOverlay";
@@ -91,13 +91,13 @@ export function MapView(props: MapViewProps) {
     [props.analysis, props.selectedRouteId, palette]
   );
 
-  const fieldImage = useMemo(
-    () => buildWeatherFieldImage(props.analysis?.heatmap_grid, props.sliderHour, props.heatmapMetric, props.loadWeightLb),
+  const fieldFrame = useMemo(
+    () => drawWeatherFieldToCanvas(props.analysis?.heatmap_grid, props.sliderHour, props.heatmapMetric, props.loadWeightLb),
     [props.analysis?.heatmap_grid, props.sliderHour, props.heatmapMetric, props.loadWeightLb]
   );
 
-  const latestDataRef = useRef({ routeLinesGeo, checkpointsGeo, fieldImage, palette });
-  latestDataRef.current = { routeLinesGeo, checkpointsGeo, fieldImage, palette };
+  const latestDataRef = useRef({ routeLinesGeo, checkpointsGeo, fieldFrame, basemap: props.basemap, palette });
+  latestDataRef.current = { routeLinesGeo, checkpointsGeo, fieldFrame, basemap: props.basemap, palette };
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
@@ -231,14 +231,8 @@ export function MapView(props: MapViewProps) {
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !styleReadyRef.current) return;
-    const src = map.getSource("weather-field-image") as maplibregl.ImageSource | undefined;
-    if (src && fieldImage) {
-      src.updateImage(fieldImage);
-      map.setPaintProperty("weather-field-layer", "raster-opacity", 0.65);
-    } else if (map.getLayer("weather-field-layer")) {
-      map.setPaintProperty("weather-field-layer", "raster-opacity", 0);
-    }
-  }, [fieldImage]);
+    syncWeatherCanvasLayer(map, fieldFrame, props.basemap);
+  }, [fieldFrame, props.basemap]);
 
   useEffect(() => {
     const map = mapRef.current;

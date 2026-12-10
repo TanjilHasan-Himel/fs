@@ -1,6 +1,14 @@
 import type maplibregl from "maplibre-gl";
 import { readCssToken } from "../theme/riskPalette";
 import type { MapBasemap, RiskLevel } from "../types/routing";
+import { getWeatherFieldCanvas, type QuadCoords } from "./weatherFieldCanvas";
+
+const DEFAULT_COORDS: QuadCoords = [
+  [-105, 42],
+  [-87, 42],
+  [-87, 39],
+  [-105, 39],
+];
 
 const SATELLITE_STYLE: maplibregl.StyleSpecification = {
   version: 8,
@@ -41,47 +49,80 @@ export function getBasemapStyle(basemap: MapBasemap): string | maplibregl.StyleS
   return "https://tiles.openfreemap.org/styles/liberty";
 }
 
+function findLabelBeforeId(map: maplibregl.Map): string | undefined {
+  if (map.getLayer("esri-labels")) return "esri-labels";
+  const layers = map.getStyle().layers ?? [];
+  const symbolLayer = layers.find((layer) => {
+    if (layer.type !== "symbol") return false;
+    const layout = (layer as { layout?: Record<string, unknown> }).layout;
+    return Boolean(layout && layout["text-field"]);
+  });
+  return symbolLayer?.id;
+}
+
+let activeRenderSeq = 0;
+
+export function syncWeatherCanvasLayer(
+  map: maplibregl.Map,
+  fieldFrame: { canvas: HTMLCanvasElement; coordinates: QuadCoords; seq: number } | null,
+  basemap: MapBasemap
+): void {
+  const src = map.getSource("weather-field-canvas") as maplibregl.CanvasSource | undefined;
+  const layer = map.getLayer("weather-field-layer");
+  if (!layer) return;
+
+  if (src && fieldFrame) {
+    activeRenderSeq = fieldFrame.seq;
+    src.setCoordinates(fieldFrame.coordinates);
+    src.play();
+    map.setPaintProperty("weather-field-layer", "raster-opacity", basemap === "dark" ? 0.68 : 0.74);
+    map.triggerRepaint();
+    const expectedSeq = fieldFrame.seq;
+    map.once("render", () => {
+      if (activeRenderSeq === expectedSeq) {
+        (map.getSource("weather-field-canvas") as maplibregl.CanvasSource | undefined)?.pause();
+      }
+    });
+  } else {
+    map.setPaintProperty("weather-field-layer", "raster-opacity", 0);
+  }
+}
+
 export function ensureMapLayers(
   map: maplibregl.Map,
   data: {
     routeLinesGeo: GeoJSON.FeatureCollection<GeoJSON.LineString>;
     checkpointsGeo: GeoJSON.FeatureCollection<GeoJSON.Point>;
-    fieldImage: {
-      url: string;
-      coordinates: [[number, number], [number, number], [number, number], [number, number]];
-    } | null;
+    fieldFrame: { canvas: HTMLCanvasElement; coordinates: QuadCoords; seq: number } | null;
+    basemap: MapBasemap;
     palette: Record<RiskLevel, { color: string }>;
   }
 ): void {
-  const { routeLinesGeo, checkpointsGeo, fieldImage } = data;
+  const { routeLinesGeo, checkpointsGeo, fieldFrame, basemap } = data;
   const stroke = readCssToken("--map-marker-stroke", "#ffffff");
+  const canvas = fieldFrame?.canvas ?? getWeatherFieldCanvas();
 
-  if (!map.getSource("weather-field-image")) {
-    const fallbackImg =
-      fieldImage ?? {
-        url: "data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=",
-        coordinates: [[-105, 42], [-87, 42], [-87, 39], [-105, 39]] as [
-          [number, number],
-          [number, number],
-          [number, number],
-          [number, number],
-        ],
-      };
-    map.addSource("weather-field-image", {
-      type: "image",
-      url: fallbackImg.url,
-      coordinates: fallbackImg.coordinates,
+  if (canvas && !map.getSource("weather-field-canvas")) {
+    map.addSource("weather-field-canvas", {
+      type: "canvas",
+      canvas,
+      coordinates: fieldFrame?.coordinates ?? DEFAULT_COORDS,
+      animate: false,
     });
-    map.addLayer({
-      id: "weather-field-layer",
-      type: "raster",
-      source: "weather-field-image",
-      paint: {
-        "raster-opacity": fieldImage ? 0.65 : 0,
-        "raster-resampling": "linear",
-        "raster-fade-duration": 0,
+    map.addLayer(
+      {
+        id: "weather-field-layer",
+        type: "raster",
+        source: "weather-field-canvas",
+        paint: {
+          "raster-opacity": fieldFrame ? (basemap === "dark" ? 0.68 : 0.74) : 0,
+          "raster-resampling": "linear",
+          "raster-fade-duration": 0,
+        },
       },
-    });
+      findLabelBeforeId(map)
+    );
+    syncWeatherCanvasLayer(map, fieldFrame, basemap);
   }
 
   if (!map.getSource("route-segments")) {
