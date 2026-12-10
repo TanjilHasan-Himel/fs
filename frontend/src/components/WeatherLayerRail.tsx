@@ -19,53 +19,58 @@ const LAYERS: { value: HeatmapMetric; short: string; label: string; icon: JSX.El
 
 export function WeatherLayerRail({ metric, onMetricChange }: WeatherLayerRailProps) {
   return (
-    <Stack
-      spacing={0.75}
-      alignItems="flex-end"
+    <Box
+      className="floating-card"
       sx={{
         position: "fixed",
         top: { xs: "12px", md: "var(--space-4)" },
         right: { xs: "10px", md: "var(--space-4)" },
         zIndex: "var(--z-panel)",
+        p: 0.5,
+        borderRadius: "14px",
+        width: { xs: 80, md: 88 },
       }}
     >
-      {LAYERS.map((layer) => {
-        const active = layer.value === metric;
-        return (
-          <Tooltip key={layer.value} title={layer.label} placement="left">
-            <Box
-              component="button"
-              type="button"
-              onClick={() => onMetricChange(layer.value)}
-              aria-label={layer.label}
-              aria-pressed={active}
-              sx={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 0.6,
-                px: { xs: 1, md: 1.25 },
-                py: { xs: 0.55, md: 0.7 },
-                borderRadius: "var(--radius-pill)",
-                bgcolor: active ? "var(--accent-primary)" : "var(--surface-card)",
-                color: active ? "var(--accent-primary-contrast)" : "var(--text-primary)",
-                border: "1px solid var(--border-hairline)",
-                boxShadow: "var(--shadow-card)",
-                cursor: "pointer",
-                fontFamily: "var(--font-sans)",
-                transition: "background-color 120ms ease, transform 120ms ease",
-                "&:hover": {
-                  bgcolor: active ? "var(--accent-primary-hover)" : "var(--surface-pill)",
-                },
-              }}
-            >
-              {layer.icon}
-              <Typography sx={{ fontSize: { xs: "0.68rem", md: "0.72rem" }, fontWeight: 700, lineHeight: 1 }}>
-                {layer.short}
-              </Typography>
-            </Box>
-          </Tooltip>
-        );
-      })}
-    </Stack>
+      <Stack spacing={0.35}>
+        {LAYERS.map((layer) => {
+          const active = layer.value === metric;
+          return (
+            <Tooltip key={layer.value} title={layer.label} placement="left">
+              <Box
+                component="button"
+                type="button"
+                onClick={() => onMetricChange(layer.value)}
+                aria-label={layer.label}
+                aria-pressed={active}
+                sx={{
+                  width: "100%",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "flex-start",
+                  gap: 0.75,
+                  px: 1.05,
+                  py: { xs: 0.6, md: 0.7 },
+                  borderRadius: "10px",
+                  border: 0,
+                  bgcolor: active ? "var(--accent-primary)" : "transparent",
+                  color: active ? "var(--accent-primary-contrast)" : "var(--text-primary)",
+                  cursor: "pointer",
+                  fontFamily: "var(--font-sans)",
+                  transition: "background-color 120ms ease",
+                  "&:hover": {
+                    bgcolor: active ? "var(--accent-primary-hover)" : "var(--surface-pill)",
+                  },
+                }}
+              >
+                {layer.icon}
+                <Typography sx={{ fontSize: { xs: "0.69rem", md: "0.73rem" }, fontWeight: 700, lineHeight: 1 }}>
+                  {layer.short}
+                </Typography>
+              </Box>
+            </Tooltip>
+          );
+        })}
+      </Stack>
+    </Box>
   );
 }

@@ -37,6 +37,14 @@ const SCALE_CONFIG: Record<
   },
 };
 
+const THRESHOLD_ROWS = [
+  { tier: "Low", color: "var(--risk-low)", wind: "< 25", rain: "< 0.10", snow: "< 0.5" },
+  { tier: "Mod", color: "var(--risk-moderate)", wind: "25–34", rain: "0.10–0.24", snow: "0.5–0.99" },
+  { tier: "High", color: "var(--risk-high)", wind: "35–44", rain: "0.25–0.49", snow: "1.0–1.99" },
+  { tier: "Severe", color: "var(--risk-severe)", wind: "45–54", rain: "0.50–1.00", snow: "2.0–3.0" },
+  { tier: "Stop", color: "var(--risk-no-travel)", wind: "≥ 55", rain: "> 1.00", snow: "> 3.0" },
+];
+
 export function RiskLegend({ metric }: RiskLegendProps) {
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const cfg = SCALE_CONFIG[metric];
@@ -99,8 +107,8 @@ export function RiskLegend({ metric }: RiskLegendProps) {
           paper: {
             sx: {
               p: 1.75,
-              borderRadius: "14px",
-              width: 280,
+              borderRadius: "16px",
+              width: 318,
               bgcolor: "var(--surface-card)",
               boxShadow: "var(--shadow-panel)",
               border: "1px solid var(--border-hairline)",
@@ -108,26 +116,48 @@ export function RiskLegend({ metric }: RiskLegendProps) {
           },
         }}
       >
-        <Typography variant="subtitle2" sx={{ fontWeight: 700, fontSize: "0.8rem" }}>
-          Truck Weather & Load Rules
+        <Typography variant="subtitle2" sx={{ fontWeight: 700, fontSize: "0.82rem", mb: 1 }}>
+          Weather Risk Thresholds
         </Typography>
-        <Stack spacing={0.45} mt={0.85} className="tabular-nums">
-          <Typography variant="caption" color="text.secondary">
-            <strong>Wind:</strong> &lt;25 Low • 25–34 Mod • 35–44 High • 45–54 Sev • ≥55 Stop
+
+        <Box
+          className="tabular-nums"
+          sx={{
+            display: "grid",
+            gridTemplateColumns: "1.15fr 0.9fr 1fr 0.95fr",
+            gap: "5px 8px",
+            alignItems: "center",
+            fontSize: "0.7rem",
+          }}
+        >
+          <Box sx={{ fontWeight: 700, color: "var(--text-muted)", fontSize: "0.65rem" }}>Risk</Box>
+          <Box sx={{ fontWeight: 700, color: "var(--text-muted)", fontSize: "0.65rem" }}>Wind (mph)</Box>
+          <Box sx={{ fontWeight: 700, color: "var(--text-muted)", fontSize: "0.65rem" }}>Rain (in/h)</Box>
+          <Box sx={{ fontWeight: 700, color: "var(--text-muted)", fontSize: "0.65rem" }}>Snow (in/h)</Box>
+
+          {THRESHOLD_ROWS.map((row) => (
+            <Box key={row.tier} sx={{ display: "contents" }}>
+              <Stack direction="row" alignItems="center" spacing={0.6}>
+                <Box sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: row.color, flexShrink: 0 }} />
+                <Typography sx={{ fontSize: "0.7rem", fontWeight: 700 }}>{row.tier}</Typography>
+              </Stack>
+              <Box sx={{ color: "var(--text-secondary)", fontWeight: 500 }}>{row.wind}</Box>
+              <Box sx={{ color: "var(--text-secondary)", fontWeight: 500 }}>{row.rain}</Box>
+              <Box sx={{ color: "var(--text-secondary)", fontWeight: 500 }}>{row.snow}</Box>
+            </Box>
+          ))}
+        </Box>
+
+        <Divider sx={{ my: 1.15 }} />
+
+        <Box sx={{ p: 0.9, borderRadius: "10px", bgcolor: "var(--risk-no-travel-bg)" }}>
+          <Typography variant="caption" sx={{ display: "block", fontWeight: 700, color: "var(--risk-no-travel)", fontSize: "0.69rem", lineHeight: 1.35 }}>
+            Load overrides: 45–54 mph + &gt;30k lb → No Travel · 35–44 mph + &gt;40k lb → Severe
           </Typography>
-          <Typography variant="caption" color="text.secondary">
-            <strong>Rain:</strong> &lt;0.1 Low • 0.1–0.25 Mod • 0.25–0.5 High • 0.5–1 Sev • &gt;1 Stop
-          </Typography>
-          <Typography variant="caption" color="text.secondary">
-            <strong>Snow:</strong> &lt;0.5 Low • 0.5–1 Mod • 1–2 High • 2–3 Sev • &gt;3 Stop
-          </Typography>
-        </Stack>
-        <Divider sx={{ my: 1 }} />
-        <Typography variant="caption" sx={{ display: "block", fontWeight: 600, color: "var(--risk-no-travel)" }}>
-          Load overrides: 45–54 mph + &gt;30k lb → No Travel | 35–44 mph + &gt;40k lb → Severe
-        </Typography>
-        <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.75, fontSize: "0.68rem" }}>
-          Tap any route dot for checkpoint ETA • Drag timeline for 0–48h forecast & live truck mile.
+        </Box>
+
+        <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.85, fontSize: "0.67rem" }}>
+          Click any checkpoint dot for ETA • Drag timeline for 0–48h forecast.
         </Typography>
       </Popover>
     </>
