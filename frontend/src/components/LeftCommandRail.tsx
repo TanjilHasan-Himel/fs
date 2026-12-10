@@ -64,7 +64,7 @@ export function LeftCommandRail(props: LeftCommandRailProps) {
         left: { xs: "var(--space-2)", md: "var(--space-4)" },
         right: { xs: "var(--space-2)", md: "auto" },
         width: { xs: "auto", md: 380 },
-        maxHeight: { xs: "52vh", md: "calc(100vh - 32px)" },
+        maxHeight: { xs: "45vh", md: "calc(100vh - 32px)" },
         zIndex: "var(--z-panel)",
         display: "flex",
         flexDirection: "column",

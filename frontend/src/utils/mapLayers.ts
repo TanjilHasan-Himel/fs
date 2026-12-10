@@ -1,4 +1,5 @@
 import type maplibregl from "maplibre-gl";
+import { readCssToken } from "../theme/riskPalette";
 import type { RiskLevel, ThemeMode } from "../types/routing";
 
 export function buildBasemapStyle(mode: ThemeMode): maplibregl.StyleSpecification {
@@ -88,7 +89,7 @@ export function ensureMapLayers(
         "circle-radius": ["interpolate", ["linear"], ["zoom"], 4, 4.5, 8, 7],
         "circle-color": ["get", "color"],
         "circle-stroke-width": 1.75,
-        "circle-stroke-color": "#ffffff",
+        "circle-stroke-color": readCssToken("--map-marker-stroke", "#ffffff"),
       },
     });
   }

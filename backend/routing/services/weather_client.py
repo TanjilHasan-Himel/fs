@@ -1,10 +1,14 @@
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+import logging
 import requests
-from django.conf import settings
 from django.core.cache import cache
+from .http_client import safe_get
 
+logger = logging.getLogger(__name__)
 OPEN_METEO_FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
 BATCH_SIZE = 40
+MAX_POINTS_PER_REQUEST = 400
 
 
 class WeatherServiceError(Exception):
@@ -25,7 +29,7 @@ def _dedup_points(points: list[tuple[float, float]]) -> list[tuple[float, float]
 def _fetch_batch(batch: list[tuple[float, float]], forecast_days: int) -> dict[tuple[float, float], dict]:
     lats = ",".join(f"{p[0]:.2f}" for p in batch)
     lons = ",".join(f"{p[1]:.2f}" for p in batch)
-    resp = requests.get(
+    resp = safe_get(
         OPEN_METEO_FORECAST_URL,
         params={
             "latitude": lats,
@@ -36,15 +40,18 @@ def _fetch_batch(batch: list[tuple[float, float]], forecast_days: int) -> dict[t
             "timezone": "UTC",
             "forecast_days": forecast_days,
         },
-        timeout=settings.HTTP_TIMEOUT_SECONDS,
     )
     resp.raise_for_status()
     payload = resp.json()
+    if isinstance(payload, dict) and payload.get("error"):
+        raise WeatherServiceError("Weather forecast service returned an error.")
     items = payload if isinstance(payload, list) else [payload]
 
     result: dict[tuple[float, float], dict] = {}
     for pt, item in zip(batch, items):
-        hourly = item.get("hourly") or {}
+        hourly = item.get("hourly")
+        if not isinstance(hourly, dict) or not hourly.get("time"):
+            raise WeatherServiceError("Weather forecast payload is missing hourly data.")
         result[pt] = {
             "time": hourly.get("time", []),
             "wind_speed_10m": hourly.get("wind_speed_10m", []),
@@ -61,6 +68,9 @@ def fetch_weather_for_points(
     unique = _dedup_points(points)
     if not unique:
         return {}
+    if len(unique) > MAX_POINTS_PER_REQUEST:
+        step = max(1, len(unique) // MAX_POINTS_PER_REQUEST)
+        unique = unique[::step][:MAX_POINTS_PER_REQUEST]
 
     now_utc = datetime.now(timezone.utc)
     days_ahead = max(3, min(14, (departure_utc.astimezone(timezone.utc) - now_utc).days + 5))
@@ -69,35 +79,50 @@ def fetch_weather_for_points(
     results: dict[tuple[float, float], dict] = {}
     missing: list[tuple[float, float]] = []
     for pt in unique:
-        cached = cache.get(f"wx:{date_tag}:{pt[0]:.2f},{pt[1]:.2f}")
+        cached = cache.get(f"wx_{date_tag}_{pt[0]:.2f}_{pt[1]:.2f}")
         if cached is not None:
             results[pt] = cached
         else:
             missing.append(pt)
 
-    for idx in range(0, len(missing), BATCH_SIZE):
-        batch = missing[idx : idx + BATCH_SIZE]
-        try:
-            fetched = _fetch_batch(batch, forecast_days=days_ahead)
-        except requests.RequestException as exc:
-            raise WeatherServiceError(f"Weather forecast API unavailable: {exc}") from exc
+    batches = [missing[i : i + BATCH_SIZE] for i in range(0, len(missing), BATCH_SIZE)]
+    try:
+        if len(batches) <= 1:
+            fetched_list = [_fetch_batch(b, days_ahead) for b in batches]
+        else:
+            with ThreadPoolExecutor(max_workers=4) as pool:
+                fetched_list = list(pool.map(lambda b: _fetch_batch(b, days_ahead), batches))
+    except requests.RequestException as exc:
+        logger.warning("Open-Meteo weather fetch failed: %s", exc)
+        raise WeatherServiceError("Weather forecast service is temporarily unavailable.") from exc
+
+    for fetched in fetched_list:
         for pt, series in fetched.items():
-            cache.set(f"wx:{date_tag}:{pt[0]:.2f},{pt[1]:.2f}", series, 600)
+            cache.set(f"wx_{date_tag}_{pt[0]:.2f}_{pt[1]:.2f}", series, 600)
             results[pt] = series
 
     return results
 
 
-def sample_hourly_weather(series: dict, target_utc: datetime) -> dict:
+def sample_hourly_weather(
+    series: dict,
+    target_utc: datetime,
+    time_index: dict[str, int] | None = None,
+) -> dict:
     times = series.get("time", [])
     if not times:
         return {"wind_mph": 0.0, "rain_in_hr": 0.0, "snow_in_hr": 0.0}
 
     target_key = target_utc.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:00")
-    try:
-        idx = times.index(target_key)
-    except ValueError:
-        idx = 0 if target_key < times[0] else len(times) - 1
+    if time_index is not None:
+        idx = time_index.get(target_key)
+        if idx is None:
+            idx = 0 if target_key < times[0] else len(times) - 1
+    else:
+        try:
+            idx = times.index(target_key)
+        except ValueError:
+            idx = 0 if target_key < times[0] else len(times) - 1
 
     def _val(field: str) -> float:
         arr = series.get(field, [])

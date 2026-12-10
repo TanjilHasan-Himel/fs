@@ -1,8 +1,10 @@
 import hashlib
+import logging
 import requests
-from django.conf import settings
 from django.core.cache import cache
+from .http_client import safe_get
 
+logger = logging.getLogger(__name__)
 GEOCODE_URL = "https://geocoding-api.open-meteo.com/v1/search"
 
 US_STATES = {
@@ -42,10 +44,9 @@ def _format_place(item: dict) -> dict:
 
 
 def _query_open_meteo(name: str, count: int) -> list[dict]:
-    resp = requests.get(
+    resp = safe_get(
         GEOCODE_URL,
         params={"name": name, "count": count, "language": "en", "format": "json"},
-        timeout=settings.HTTP_TIMEOUT_SECONDS,
     )
     resp.raise_for_status()
     return resp.json().get("results") or []
@@ -70,7 +71,8 @@ def suggest_places(query: str, limit: int = 6) -> list[dict]:
         if not raw and city_part:
             raw = _query_open_meteo(city_part, max(limit, 8))
     except requests.RequestException as exc:
-        raise GeocodingError(f"Geocoding service unavailable: {exc}") from exc
+        logger.warning("Open-Meteo geocoding failed: %s", exc)
+        raise GeocodingError("Location lookup service is temporarily unavailable.") from exc
 
     formatted = [_format_place(r) for r in raw]
     if state_full:

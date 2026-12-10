@@ -48,7 +48,7 @@ export function ForecastSlider({
       className="glass-panel"
       sx={{
         position: "fixed",
-        bottom: { xs: "var(--space-2)", md: "20px" },
+        bottom: { xs: "calc(45vh + 16px)", md: "20px" },
         left: { xs: "50%", md: "calc(50% + 198px)" },
         transform: "translateX(-50%)",
         width: { xs: "calc(100vw - 16px)", md: "min(620px, calc(100vw - 440px))" },

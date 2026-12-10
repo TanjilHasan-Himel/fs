@@ -36,7 +36,7 @@ export function RiskBadge({ level, themeMode, compact = false }: RiskBadgeProps)
         borderRadius: "var(--radius-pill)",
         backgroundColor: palette.bg,
         color: palette.color,
-        border: `1px solid ${palette.color}40`,
+        border: `1px solid color-mix(in srgb, ${palette.color} 30%, transparent)`,
         fontSize: "0.7rem",
         fontWeight: 700,
         lineHeight: 1.4,

@@ -31,7 +31,8 @@ export function CheckpointInspector({
       sx={{
         position: "fixed",
         right: "var(--space-4)",
-        bottom: { xs: 100, md: 96 },
+        top: { xs: 68, md: "auto" },
+        bottom: { xs: "auto", md: 96 },
         width: 300,
         zIndex: "var(--z-overlay)",
         p: 2,

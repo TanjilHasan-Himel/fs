@@ -72,6 +72,10 @@ export function MapView(props: MapViewProps) {
   const latestDataRef = useRef({ routeLinesGeo, checkpointsGeo, heatmapGeo, palette });
   latestDataRef.current = { routeLinesGeo, checkpointsGeo, heatmapGeo, palette };
 
+  const loadedThemeRef = useRef<ThemeMode>(props.themeMode);
+  const latestThemeRef = useRef<ThemeMode>(props.themeMode);
+  latestThemeRef.current = props.themeMode;
+
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
     const map = new maplibregl.Map({
@@ -85,6 +89,11 @@ export function MapView(props: MapViewProps) {
     map.on("style.load", () => {
       styleReadyRef.current = true;
       ensureMapLayers(map, latestDataRef.current);
+      if (loadedThemeRef.current !== latestThemeRef.current) {
+        loadedThemeRef.current = latestThemeRef.current;
+        styleReadyRef.current = false;
+        map.setStyle(buildBasemapStyle(latestThemeRef.current));
+      }
     });
 
     map.on("click", "route-checkpoints-layer", (e) => {
@@ -121,7 +130,8 @@ export function MapView(props: MapViewProps) {
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !styleReadyRef.current) return;
+    if (!map || loadedThemeRef.current === props.themeMode) return;
+    loadedThemeRef.current = props.themeMode;
     styleReadyRef.current = false;
     map.setStyle(buildBasemapStyle(props.themeMode));
   }, [props.themeMode]);

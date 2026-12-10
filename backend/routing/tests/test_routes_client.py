@@ -2,9 +2,9 @@ from unittest.mock import MagicMock, patch
 from routing.services.routes_client import fetch_routes
 
 
-@patch("routing.services.routes_client.requests.get")
+@patch("routing.services.http_client.requests.get")
 def test_fetch_routes_generates_3_distinct_routes_when_osrm_returns_one(mock_get):
-    def fake_osrm(url, params=None, timeout=None):
+    def fake_osrm(url, params=None, timeout=None, allow_redirects=False):
         resp = MagicMock()
         resp.raise_for_status.return_value = None
         if ";-104.99030,39.73920;" in url or url.count(";") == 1:

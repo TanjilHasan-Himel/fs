@@ -1,8 +1,8 @@
 from django.urls import path
-from .views import analyze_routes_view, geocode_view, health_view
+from .views import AnalyzeRoutesView, GeocodeView, health_view
 
 urlpatterns = [
     path("health/", health_view, name="health"),
-    path("geocode/", geocode_view, name="geocode"),
-    path("routes/analyze/", analyze_routes_view, name="analyze-routes"),
+    path("geocode/", GeocodeView.as_view(), name="geocode"),
+    path("routes/analyze/", AnalyzeRoutesView.as_view(), name="analyze-routes"),
 ]

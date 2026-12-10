@@ -79,14 +79,14 @@ def classify_checkpoint(
     elif 45.0 <= wind_mph < 55.0 and load_weight_lb > 30000:
         if RISK_SCORES["No Travel"] > RISK_SCORES[final_risk]:
             final_risk = "No Travel"
-        load_override = True
+            load_override = True
         reasons.append(
             f"Wind {wind_mph:.1f} mph + {load_weight_lb:,.0f} lb (>30,000 lb) -> No Travel"
         )
     elif 35.0 <= wind_mph < 45.0 and load_weight_lb > 40000:
         if RISK_SCORES["Severe"] > RISK_SCORES[final_risk]:
             final_risk = "Severe"
-        load_override = True
+            load_override = True
         reasons.append(
             f"Wind {wind_mph:.1f} mph + {load_weight_lb:,.0f} lb (>40,000 lb) -> Severe"
         )

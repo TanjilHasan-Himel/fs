@@ -16,7 +16,8 @@ import RouteRoundedIcon from "@mui/icons-material/RouteRounded";
 import SwapVertRoundedIcon from "@mui/icons-material/SwapVertRounded";
 import { usePlaceSuggestions } from "../hooks/usePlaceSuggestions";
 import type { IntervalMiles } from "../types/routing";
-import { FREIGHT_PRESETS, type TripPreset } from "../utils/presets";
+import type { TripPreset } from "../utils/presets";
+import { ScenarioPills } from "./ScenarioPills";
 
 interface TripFormProps {
   origin: string;
@@ -43,24 +44,7 @@ export function TripForm(props: TripFormProps) {
 
   return (
     <Stack spacing={1.5}>
-      <Box>
-        <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
-          Quick Scenarios
-        </Typography>
-        <Stack direction="row" flexWrap="wrap" gap={0.75} mt={0.5}>
-          {FREIGHT_PRESETS.map((preset) => (
-            <Chip
-              key={preset.label}
-              label={preset.label}
-              size="small"
-              variant="outlined"
-              clickable
-              onClick={() => props.onSelectPreset(preset)}
-              sx={{ borderColor: "var(--border-hairline)", fontSize: "0.7rem" }}
-            />
-          ))}
-        </Stack>
-      </Box>
+      <ScenarioPills onSelectPreset={props.onSelectPreset} />
 
       <Box sx={{ position: "relative" }}>
         <Stack spacing={1}>
@@ -68,7 +52,9 @@ export function TripForm(props: TripFormProps) {
             freeSolo
             size="small"
             options={originOptions}
+            value={props.origin}
             inputValue={props.origin}
+            onChange={(_, v) => props.onOriginChange(typeof v === "string" ? v : v ?? "")}
             onInputChange={(_, v) => props.onOriginChange(v)}
             renderInput={(params) => (
               <TextField {...params} label="Origin" placeholder="City, State" fullWidth />
@@ -78,7 +64,9 @@ export function TripForm(props: TripFormProps) {
             freeSolo
             size="small"
             options={destOptions}
+            value={props.destination}
             inputValue={props.destination}
+            onChange={(_, v) => props.onDestinationChange(typeof v === "string" ? v : v ?? "")}
             onInputChange={(_, v) => props.onDestinationChange(v)}
             renderInput={(params) => (
               <TextField {...params} label="Destination" placeholder="City, State" fullWidth />
@@ -121,7 +109,13 @@ export function TripForm(props: TripFormProps) {
           label="Load Weight"
           type="number"
           value={Number.isNaN(props.loadWeightLb) ? "" : props.loadWeightLb}
-          onChange={(e) => props.onWeightChange(Math.max(0, Number(e.target.value)))}
+          onChange={(e) =>
+            props.onWeightChange(
+              e.target.value === ""
+                ? Number.NaN
+                : Math.min(200000, Math.max(0, Number(e.target.value)))
+            )
+          }
           slotProps={{
             input: {
               endAdornment: <InputAdornment position="end">lb</InputAdornment>,

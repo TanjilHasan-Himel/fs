@@ -1,7 +1,14 @@
+from datetime import datetime, timedelta, timezone
 import json
 from unittest.mock import patch
 from django.test import Client
-import pytest
+
+
+def _recent_iso(hours_ahead: int = 1) -> str:
+    dt = (datetime.now(timezone.utc) + timedelta(hours=hours_ahead)).replace(
+        minute=0, second=0, microsecond=0
+    )
+    return dt.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def test_health_endpoint():
@@ -11,7 +18,7 @@ def test_health_endpoint():
     assert resp.json()["status"] == "ok"
 
 
-def test_analyze_validation_rejects_invalid_interval_and_weight():
+def test_analyze_validation_rejects_invalid_interval_weight_and_old_date():
     client = Client()
     resp = client.post(
         "/api/routes/analyze/",
@@ -19,13 +26,34 @@ def test_analyze_validation_rejects_invalid_interval_and_weight():
             {
                 "origin": "Denver, CO",
                 "destination": "Chicago, IL",
-                "departure_time": "2026-12-10T18:00:00Z",
+                "departure_time": _recent_iso(1),
                 "load_weight_lb": -100,
                 "interval_miles": 15,
             }
         ),
         content_type="application/json",
     )
+    assert resp.status_code == 400
+
+    old_resp = client.post(
+        "/api/routes/analyze/",
+        data=json.dumps(
+            {
+                "origin": "Denver, CO",
+                "destination": "Chicago, IL",
+                "departure_time": "2020-01-01T00:00:00Z",
+                "load_weight_lb": 20000,
+                "interval_miles": 25,
+            }
+        ),
+        content_type="application/json",
+    )
+    assert old_resp.status_code == 400
+
+
+def test_geocode_validation_rejects_overlong_query():
+    client = Client()
+    resp = client.get(f"/api/geocode/?q={'x' * 210}")
     assert resp.status_code == 400
 
 
@@ -66,9 +94,8 @@ def test_analyze_returns_3_ranked_routes_and_heatmap_grid(
         },
     ]
 
-    hours = [f"2026-12-10T{h:02d}:00" for h in range(24)] + [
-        f"2026-12-11T{h:02d}:00" for h in range(24)
-    ] + [f"2026-12-12T{h:02d}:00" for h in range(24)]
+    base_dt = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
+    hours = [(base_dt + timedelta(hours=h)).strftime("%Y-%m-%dT%H:00") for h in range(72)]
 
     def fake_weather(points, _start_dt):
         return {
@@ -90,7 +117,7 @@ def test_analyze_returns_3_ranked_routes_and_heatmap_grid(
             {
                 "origin": "Denver, CO",
                 "destination": "Chicago, IL",
-                "departure_time": "2026-12-10T18:00:00Z",
+                "departure_time": _recent_iso(1),
                 "load_weight_lb": 42000,
                 "interval_miles": 25,
             }
@@ -114,4 +141,3 @@ def test_geocode_endpoint_returns_suggestions(mock_suggest):
     resp = client.get("/api/geocode/?q=Denver")
     assert resp.status_code == 200
     assert resp.json()["results"][0]["name"] == "Denver, Colorado, US"
-

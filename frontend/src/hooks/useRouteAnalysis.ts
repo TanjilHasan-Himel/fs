@@ -20,6 +20,10 @@ function defaultDepartureLocal(): string {
   )}:00`;
 }
 
+if (typeof document !== "undefined") {
+  document.documentElement.setAttribute("data-theme", "dark");
+}
+
 export function useRouteAnalysis() {
   const [themeMode, setThemeMode] = useState<ThemeMode>("dark");
   const [origin, setOrigin] = useState("Denver, CO");
@@ -44,9 +48,13 @@ export function useRouteAnalysis() {
   const [error, setError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
-  useEffect(() => {
-    document.documentElement.setAttribute("data-theme", themeMode);
-  }, [themeMode]);
+  const toggleTheme = useCallback(() => {
+    setThemeMode((prev) => {
+      const next: ThemeMode = prev === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      return next;
+    });
+  }, []);
 
   useEffect(() => {
     if (!isPlaying || !rawAnalysis) return;
@@ -59,7 +67,8 @@ export function useRouteAnalysis() {
 
   const analysis = useMemo(() => {
     if (!rawAnalysis) return null;
-    return recalculateAnalysisForWeight(rawAnalysis, loadWeightLb);
+    const safeWeight = Number.isFinite(loadWeightLb) ? loadWeightLb : 0;
+    return recalculateAnalysisForWeight(rawAnalysis, safeWeight);
   }, [rawAnalysis, loadWeightLb]);
 
   const selectedCheckpoint: Checkpoint | null = useMemo(() => {
@@ -75,9 +84,14 @@ export function useRouteAnalysis() {
       const targetDest = (overrides?.destination ?? destination).trim();
       const targetWeight = overrides?.loadWeightLb ?? loadWeightLb;
       const targetInterval = overrides?.intervalMiles ?? intervalMiles;
+      const depDate = new Date(departureLocal);
 
       if (!targetOrigin || !targetDest) {
         setError("Please enter both origin and destination.");
+        return;
+      }
+      if (!departureLocal || Number.isNaN(depDate.getTime())) {
+        setError("Please select a valid departure date and time.");
         return;
       }
       if (targetWeight < 0 || targetWeight > 200000 || Number.isNaN(targetWeight)) {
@@ -95,12 +109,11 @@ export function useRouteAnalysis() {
       setSelectedCheckpointRef(null);
 
       try {
-        const depIso = new Date(departureLocal).toISOString();
         const data = await analyzeRoutes(
           {
             origin: targetOrigin,
             destination: targetDest,
-            departure_time: depIso,
+            departure_time: depDate.toISOString(),
             load_weight_lb: targetWeight,
             interval_miles: targetInterval,
           },
@@ -115,7 +128,9 @@ export function useRouteAnalysis() {
           setError((err as Error).message || "Failed to analyze routes.");
         }
       } finally {
-        setLoading(false);
+        if (abortRef.current === ctrl) {
+          setLoading(false);
+        }
       }
     },
     [origin, destination, departureLocal, loadWeightLb, intervalMiles]
@@ -137,9 +152,13 @@ export function useRouteAnalysis() {
     setDestination(origin);
   }, [origin, destination]);
 
+  const selectCheckpoint = useCallback((routeId: string, index: number) => {
+    setSelectedCheckpointRef({ routeId, index });
+  }, []);
+
   return {
     themeMode,
-    toggleTheme: () => setThemeMode((m) => (m === "dark" ? "light" : "dark")),
+    toggleTheme,
     origin,
     setOrigin,
     destination,
@@ -156,8 +175,7 @@ export function useRouteAnalysis() {
     hoveredRouteId,
     setHoveredRouteId,
     selectedCheckpoint,
-    selectCheckpoint: (routeId: string, index: number) =>
-      setSelectedCheckpointRef({ routeId, index }),
+    selectCheckpoint,
     clearCheckpoint: () => setSelectedCheckpointRef(null),
     sliderHour,
     setSliderHour,

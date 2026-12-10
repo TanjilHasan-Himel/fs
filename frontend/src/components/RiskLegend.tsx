@@ -63,7 +63,16 @@ export function RiskLegend({ themeMode, hasRoutes, onFitAll }: RiskLegendProps) 
             direction="row"
             alignItems="center"
             justifyContent="space-between"
+            role="button"
+            tabIndex={0}
+            aria-expanded={open}
             onClick={() => setOpen((o) => !o)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                setOpen((o) => !o);
+              }
+            }}
             sx={{ cursor: "pointer" }}
           >
             <Typography variant="caption" sx={{ fontWeight: 700 }}>
