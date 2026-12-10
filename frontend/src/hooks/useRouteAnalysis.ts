@@ -1,0 +1,177 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { analyzeRoutes } from "../api/routingApi";
+import type {
+  AnalyzeResponse,
+  Checkpoint,
+  HeatmapMetric,
+  IntervalMiles,
+  ThemeMode,
+} from "../types/routing";
+import type { TripPreset } from "../utils/presets";
+import { recalculateAnalysisForWeight } from "../utils/recalculateRisk";
+
+function defaultDepartureLocal(): string {
+  const now = new Date();
+  now.setMinutes(0, 0, 0);
+  now.setHours(now.getHours() + 1);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(
+    now.getHours()
+  )}:00`;
+}
+
+export function useRouteAnalysis() {
+  const [themeMode, setThemeMode] = useState<ThemeMode>("dark");
+  const [origin, setOrigin] = useState("Denver, CO");
+  const [destination, setDestination] = useState("Chicago, IL");
+  const [departureLocal, setDepartureLocal] = useState(defaultDepartureLocal);
+  const [loadWeightLb, setLoadWeightLb] = useState<number>(42000);
+  const [intervalMiles, setIntervalMiles] = useState<IntervalMiles>(25);
+
+  const [rawAnalysis, setRawAnalysis] = useState<AnalyzeResponse | null>(null);
+  const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null);
+  const [hoveredRouteId, setHoveredRouteId] = useState<string | null>(null);
+  const [selectedCheckpointRef, setSelectedCheckpointRef] = useState<{
+    routeId: string;
+    index: number;
+  } | null>(null);
+
+  const [sliderHour, setSliderHour] = useState<number>(0);
+  const [heatmapMetric, setHeatmapMetric] = useState<HeatmapMetric>("combined");
+  const [isPlaying, setIsPlaying] = useState<boolean>(false);
+  const [fitVersion, setFitVersion] = useState<number>(0);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [error, setError] = useState<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", themeMode);
+  }, [themeMode]);
+
+  useEffect(() => {
+    if (!isPlaying || !rawAnalysis) return;
+    const maxH = rawAnalysis.heatmap_grid.hours_count - 1;
+    const timer = window.setInterval(() => {
+      setSliderHour((prev) => (prev >= maxH ? 0 : prev + 1));
+    }, 240);
+    return () => window.clearInterval(timer);
+  }, [isPlaying, rawAnalysis]);
+
+  const analysis = useMemo(() => {
+    if (!rawAnalysis) return null;
+    return recalculateAnalysisForWeight(rawAnalysis, loadWeightLb);
+  }, [rawAnalysis, loadWeightLb]);
+
+  const selectedCheckpoint: Checkpoint | null = useMemo(() => {
+    if (!analysis || !selectedCheckpointRef) return null;
+    const route = analysis.routes.find((r) => r.id === selectedCheckpointRef.routeId);
+    const cp = route?.checkpoints.find((c) => c.index === selectedCheckpointRef.index);
+    return cp && route ? { ...cp, routeId: route.id, routeName: route.name } : null;
+  }, [analysis, selectedCheckpointRef]);
+
+  const runAnalysis = useCallback(
+    async (overrides?: Partial<TripPreset>) => {
+      const targetOrigin = (overrides?.origin ?? origin).trim();
+      const targetDest = (overrides?.destination ?? destination).trim();
+      const targetWeight = overrides?.loadWeightLb ?? loadWeightLb;
+      const targetInterval = overrides?.intervalMiles ?? intervalMiles;
+
+      if (!targetOrigin || !targetDest) {
+        setError("Please enter both origin and destination.");
+        return;
+      }
+      if (targetWeight < 0 || targetWeight > 200000 || Number.isNaN(targetWeight)) {
+        setError("Load weight must be between 0 and 200,000 lb.");
+        return;
+      }
+
+      abortRef.current?.abort();
+      const ctrl = new AbortController();
+      abortRef.current = ctrl;
+
+      setLoading(true);
+      setError(null);
+      setIsPlaying(false);
+      setSelectedCheckpointRef(null);
+
+      try {
+        const depIso = new Date(departureLocal).toISOString();
+        const data = await analyzeRoutes(
+          {
+            origin: targetOrigin,
+            destination: targetDest,
+            departure_time: depIso,
+            load_weight_lb: targetWeight,
+            interval_miles: targetInterval,
+          },
+          ctrl.signal
+        );
+        setRawAnalysis(data);
+        setSelectedRouteId(data.routes[0]?.id ?? null);
+        setSliderHour(0);
+        setFitVersion((v) => v + 1);
+      } catch (err) {
+        if ((err as Error).name !== "AbortError") {
+          setError((err as Error).message || "Failed to analyze routes.");
+        }
+      } finally {
+        setLoading(false);
+      }
+    },
+    [origin, destination, departureLocal, loadWeightLb, intervalMiles]
+  );
+
+  const applyPreset = useCallback(
+    (preset: TripPreset) => {
+      setOrigin(preset.origin);
+      setDestination(preset.destination);
+      setLoadWeightLb(preset.loadWeightLb);
+      setIntervalMiles(preset.intervalMiles);
+      void runAnalysis(preset);
+    },
+    [runAnalysis]
+  );
+
+  const swapLocations = useCallback(() => {
+    setOrigin(destination);
+    setDestination(origin);
+  }, [origin, destination]);
+
+  return {
+    themeMode,
+    toggleTheme: () => setThemeMode((m) => (m === "dark" ? "light" : "dark")),
+    origin,
+    setOrigin,
+    destination,
+    setDestination,
+    departureLocal,
+    setDepartureLocal,
+    loadWeightLb,
+    setLoadWeightLb,
+    intervalMiles,
+    setIntervalMiles,
+    analysis,
+    selectedRouteId,
+    setSelectedRouteId,
+    hoveredRouteId,
+    setHoveredRouteId,
+    selectedCheckpoint,
+    selectCheckpoint: (routeId: string, index: number) =>
+      setSelectedCheckpointRef({ routeId, index }),
+    clearCheckpoint: () => setSelectedCheckpointRef(null),
+    sliderHour,
+    setSliderHour,
+    heatmapMetric,
+    setHeatmapMetric,
+    isPlaying,
+    togglePlay: () => setIsPlaying((p) => !p),
+    fitVersion,
+    triggerFitAll: () => setFitVersion((v) => v + 1),
+    loading,
+    error,
+    clearError: () => setError(null),
+    runAnalysis,
+    applyPreset,
+    swapLocations,
+  };
+}

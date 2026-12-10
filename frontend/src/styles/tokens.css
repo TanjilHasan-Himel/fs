@@ -1,0 +1,89 @@
+:root,
+[data-theme="dark"] {
+  --bg-canvas: #0b1120;
+  --surface-glass: rgba(15, 23, 42, 0.86);
+  --surface-elevated: rgba(30, 41, 59, 0.92);
+  --surface-subtle: rgba(148, 163, 184, 0.08);
+  --surface-hover: rgba(148, 163, 184, 0.14);
+
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+
+  --border-hairline: rgba(148, 163, 184, 0.16);
+  --border-strong: rgba(148, 163, 184, 0.30);
+
+  --accent-primary: #38bdf8;
+  --accent-primary-contrast: #082f49;
+  --accent-soft: rgba(56, 189, 248, 0.14);
+
+  --risk-low: #10b981;
+  --risk-moderate: #f59e0b;
+  --risk-high: #f97316;
+  --risk-severe: #ef4444;
+  --risk-no-travel: #e11d48;
+
+  --risk-low-bg: rgba(16, 185, 129, 0.14);
+  --risk-moderate-bg: rgba(245, 158, 11, 0.14);
+  --risk-high-bg: rgba(249, 115, 22, 0.15);
+  --risk-severe-bg: rgba(239, 68, 68, 0.16);
+  --risk-no-travel-bg: rgba(225, 29, 72, 0.20);
+
+  --shadow-panel: 0 18px 42px rgba(2, 6, 23, 0.55);
+  --blur-glass: 16px;
+}
+
+[data-theme="light"] {
+  --bg-canvas: #f1f5f9;
+  --surface-glass: rgba(255, 255, 255, 0.90);
+  --surface-elevated: rgba(248, 250, 252, 0.96);
+  --surface-subtle: rgba(15, 23, 42, 0.04);
+  --surface-hover: rgba(15, 23, 42, 0.08);
+
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+
+  --border-hairline: rgba(15, 23, 42, 0.12);
+  --border-strong: rgba(15, 23, 42, 0.24);
+
+  --accent-primary: #0284c7;
+  --accent-primary-contrast: #ffffff;
+  --accent-soft: rgba(2, 132, 199, 0.12);
+
+  --risk-low: #059669;
+  --risk-moderate: #d97706;
+  --risk-high: #ea580c;
+  --risk-severe: #dc2626;
+  --risk-no-travel: #be123c;
+
+  --risk-low-bg: rgba(5, 150, 105, 0.12);
+  --risk-moderate-bg: rgba(217, 119, 6, 0.12);
+  --risk-high-bg: rgba(234, 88, 12, 0.12);
+  --risk-severe-bg: rgba(220, 38, 38, 0.12);
+  --risk-no-travel-bg: rgba(190, 18, 60, 0.14);
+
+  --shadow-panel: 0 12px 32px rgba(15, 23, 42, 0.14);
+  --blur-glass: 14px;
+}
+
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-panel: 16px;
+  --radius-pill: 9999px;
+
+  --z-map: 1;
+  --z-panel: 20;
+  --z-overlay: 30;
+  --z-toast: 50;
+
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
