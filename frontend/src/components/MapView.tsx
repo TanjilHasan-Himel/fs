@@ -109,7 +109,9 @@ export function MapView(props: MapViewProps) {
       minZoom: 1.8,
       maxPitch: 75,
       renderWorldCopies: false,
+      attributionControl: false,
     });
+    map.addControl(new maplibregl.AttributionControl({ compact: false }), "bottom-right");
 
     map.on("style.load", () => {
       styleReadyRef.current = true;

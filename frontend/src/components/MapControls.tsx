@@ -34,14 +34,14 @@ export function MapControls(props: MapControlsProps) {
         sx={{
           position: "fixed",
           top: { xs: "12px", md: "auto" },
-          left: { xs: "62px", md: "auto" },
+          left: { xs: "60px", md: "auto" },
           right: { xs: "auto", md: "var(--space-4)" },
-          bottom: { xs: "auto", md: "82px" },
+          bottom: { xs: "auto", md: "68px" },
+          height: { xs: 40, md: 38 },
           zIndex: "var(--z-panel)",
           display: "inline-flex",
           alignItems: "center",
-          px: { xs: 0.5, md: 0.75 },
-          py: 0.35,
+          px: { xs: 0.6, md: 0.75 },
           gap: { xs: 0.1, md: 0.25 },
         }}
       >
@@ -86,10 +86,10 @@ export function MapControls(props: MapControlsProps) {
       <Box
         sx={{
           position: "fixed",
-          top: { xs: "54px", md: "auto" },
+          top: { xs: "60px", md: "auto" },
           left: { xs: "12px", md: "auto" },
           right: { xs: "auto", md: "var(--space-4)" },
-          bottom: { xs: "auto", md: "30px" },
+          bottom: { xs: "auto", md: "24px" },
           zIndex: "var(--z-panel)",
         }}
       >
