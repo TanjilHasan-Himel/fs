@@ -27,6 +27,16 @@ export function RouteCard({
       ? "var(--risk-low)"
       : palette[summary.max_risk_level].color;
 
+  const lastCp = route.checkpoints[route.checkpoints.length - 1];
+  const etaStr = lastCp
+    ? new Date(lastCp.eta_utc).toLocaleString(undefined, {
+        weekday: "short",
+        hour: "numeric",
+        minute: "2-digit",
+      })
+    : "";
+  const peakWind = route.checkpoints.reduce((m, c) => Math.max(m, c.wind_mph), 0);
+
   return (
     <Box
       onClick={onSelect}
@@ -59,9 +69,11 @@ export function RouteCard({
           <Typography variant="caption" className="tabular-nums" sx={{ color: "var(--text-secondary)", fontWeight: 600 }}>
             {route.distance_miles.toFixed(0)} mi
           </Typography>
-          <Typography variant="caption" noWrap sx={{ color: "var(--text-muted)" }}>
-            · {route.name}
-          </Typography>
+          {etaStr && (
+            <Typography variant="caption" noWrap className="tabular-nums" sx={{ color: "var(--text-muted)", fontSize: "0.7rem" }}>
+              · ETA {etaStr}
+            </Typography>
+          )}
         </Stack>
 
         <Stack direction="row" alignItems="center" spacing={0.5} flexShrink={0}>
@@ -75,9 +87,9 @@ export function RouteCard({
       <Typography
         variant="caption"
         className="tabular-nums"
-        sx={{ display: "block", mt: 0.25, color: "var(--text-secondary)", fontSize: "0.72rem" }}
+        sx={{ display: "block", mt: 0.25, color: "var(--text-secondary)", fontSize: "0.71rem" }}
       >
-        {route.recommendation_reason}
+        {route.name} · Peak {Math.round(peakWind)} mph · {summary.severe_miles} Severe mi · Avg {summary.weighted_avg_risk.toFixed(2)}
       </Typography>
 
       {summary.has_no_travel && (

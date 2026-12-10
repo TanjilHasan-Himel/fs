@@ -27,8 +27,23 @@ input[type="datetime-local"] {
 }
 
 .tabular-nums {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
+}
+
+.checkpoint-hover-popup .maplibregl-popup-content {
+  background: var(--surface-card);
+  color: var(--text-primary);
+  border: 1px solid var(--border-hairline);
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  box-shadow: var(--shadow-card);
+}
+
+.checkpoint-hover-popup .maplibregl-popup-tip {
+  border-top-color: var(--surface-card);
 }
 
 .floating-card {

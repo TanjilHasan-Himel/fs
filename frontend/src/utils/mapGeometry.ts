@@ -124,6 +124,8 @@ export function buildCheckpointsGeoJson(
       riskLevel: cp.risk_level,
       isHazard: cp.risk_level === "High" || cp.risk_level === "Severe" || cp.risk_level === "No Travel",
       mileMarker: cp.mile_marker,
+      etaUtc: cp.eta_utc,
+      windMph: cp.wind_mph,
     },
     geometry: { type: "Point", coordinates: [cp.lon, cp.lat] },
   }));

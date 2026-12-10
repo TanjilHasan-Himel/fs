@@ -14,6 +14,7 @@ interface Particle {
   y: number;
   age: number;
   maxAge: number;
+  trail: [number, number][];
 }
 
 interface ProjectedSample {
@@ -71,25 +72,28 @@ export function WeatherParticlesOverlay({
     };
     resize();
 
-    const particles: Particle[] = Array.from({ length: 280 }, () => ({
+    const particles: Particle[] = Array.from({ length: 220 }, () => ({
       x: Math.random() * window.innerWidth,
       y: Math.random() * window.innerHeight,
       age: Math.floor(Math.random() * 60),
-      maxAge: 42 + Math.floor(Math.random() * 44),
+      maxAge: 44 + Math.floor(Math.random() * 40),
+      trail: [],
     }));
 
-    const clearOnMove = () => ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    const resetTrails = () => {
+      for (const p of particles) p.trail = [];
+    };
     window.addEventListener("resize", resize);
-    map.on("movestart", clearOnMove);
+    map.on("movestart", resetTrails);
 
     let rafId = 0;
     const tick = () => {
       const { grid: g, hourOffset: hOff, metric: m } = stateRef.current;
       const w = window.innerWidth;
       const h = window.innerHeight;
+      ctx.clearRect(0, 0, w, h);
 
       if (!g || g.points.length === 0) {
-        ctx.clearRect(0, 0, w, h);
         rafId = requestAnimationFrame(tick);
         return;
       }
@@ -100,7 +104,7 @@ export function WeatherParticlesOverlay({
         const spd = pt.wind[hIdx] ?? 0;
         const fromDeg = pt.wind_dir?.[hIdx] ?? 270;
         const flowRad = (((fromDeg + 180) % 360) * Math.PI) / 180;
-        const vel = Math.max(0.8, Math.min(4.6, spd * 0.095));
+        const vel = Math.max(0.85, Math.min(4.2, spd * 0.09));
         return {
           x: px.x,
           y: px.y,
@@ -124,40 +128,41 @@ export function WeatherParticlesOverlay({
       minY = Math.max(0, minY - 180);
       maxY = Math.min(h, maxY + 180);
 
-      ctx.globalCompositeOperation = "destination-out";
-      ctx.fillStyle = "rgba(0, 0, 0, 0.14)";
-      ctx.fillRect(0, 0, w, h);
-      ctx.globalCompositeOperation = "source-over";
-
+      ctx.lineCap = "round";
       for (const pt of particles) {
         pt.age += 1;
         if (pt.age > pt.maxAge || pt.x < minX || pt.x > maxX || pt.y < minY || pt.y > maxY) {
           pt.x = minX + Math.random() * Math.max(20, maxX - minX);
           pt.y = minY + Math.random() * Math.max(20, maxY - minY);
           pt.age = 0;
+          pt.trail = [];
         }
 
         const sample = sampleFieldAt(pt.x, pt.y, projected);
         if (!sample) {
           pt.age = pt.maxAge;
+          pt.trail = [];
           continue;
         }
 
-        const nx = pt.x + sample.vx;
-        const ny = pt.y + sample.vy;
+        pt.trail.push([pt.x, pt.y]);
+        if (pt.trail.length > 7) pt.trail.shift();
 
-        if (m === "wind" || m === "combined") {
-          ctx.beginPath();
-          ctx.strokeStyle = `rgba(255, 255, 255, ${(0.82 * sample.fade).toFixed(2)})`;
-          ctx.lineWidth = sample.wind >= 35 ? 2.0 : 1.35;
-          ctx.moveTo(pt.x, pt.y);
-          ctx.lineTo(nx, ny);
-          ctx.stroke();
+        if ((m === "wind" || m === "combined") && pt.trail.length >= 2) {
+          for (let i = 1; i < pt.trail.length; i++) {
+            const alpha = (i / pt.trail.length) * 0.72 * sample.fade;
+            ctx.beginPath();
+            ctx.strokeStyle = `rgba(255, 255, 255, ${alpha.toFixed(2)})`;
+            ctx.lineWidth = sample.wind >= 35 ? 2.0 : 1.4;
+            ctx.moveTo(pt.trail[i - 1][0], pt.trail[i - 1][1]);
+            ctx.lineTo(pt.trail[i][0], pt.trail[i][1]);
+            ctx.stroke();
+          }
         }
 
         if ((m === "rain" && sample.rain >= 0.01) || (m === "combined" && sample.rain >= 0.08)) {
           ctx.beginPath();
-          ctx.strokeStyle = `rgba(224, 242, 254, ${(0.88 * sample.fade).toFixed(2)})`;
+          ctx.strokeStyle = `rgba(224, 242, 254, ${(0.85 * sample.fade).toFixed(2)})`;
           ctx.lineWidth = 1.6;
           ctx.moveTo(pt.x, pt.y);
           ctx.lineTo(pt.x + 2, pt.y + 9 + Math.min(10, sample.rain * 12));
@@ -166,13 +171,13 @@ export function WeatherParticlesOverlay({
 
         if ((m === "snow" && sample.snow >= 0.01) || (m === "combined" && sample.snow >= 0.15)) {
           ctx.beginPath();
-          ctx.fillStyle = `rgba(255, 255, 255, ${(0.92 * sample.fade).toFixed(2)})`;
-          ctx.arc(pt.x, pt.y, 2.2, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 255, 255, ${(0.9 * sample.fade).toFixed(2)})`;
+          ctx.arc(pt.x, pt.y, 2.1, 0, Math.PI * 2);
           ctx.fill();
         }
 
-        pt.x = nx;
-        pt.y = ny;
+        pt.x += sample.vx;
+        pt.y += sample.vy;
       }
 
       if (m === "wind") {
@@ -181,7 +186,7 @@ export function WeatherParticlesOverlay({
         for (let i = 0; i < projected.length; i += 6) {
           const p = projected[i];
           if (p.x < 390 || p.x > w - 80 || p.y < 60 || p.y > h - 100) continue;
-          ctx.fillStyle = "rgba(15, 23, 42, 0.55)";
+          ctx.fillStyle = "rgba(15, 23, 42, 0.58)";
           ctx.beginPath();
           ctx.roundRect(p.x - 11, p.y - 7, 22, 14, 7);
           ctx.fill();
@@ -197,7 +202,7 @@ export function WeatherParticlesOverlay({
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener("resize", resize);
-      map.off("movestart", clearOnMove);
+      map.off("movestart", resetTrails);
     };
   }, [map]);
 

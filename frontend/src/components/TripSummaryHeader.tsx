@@ -34,7 +34,7 @@ export function TripSummaryHeader(props: TripSummaryHeaderProps) {
         </Tooltip>
       </Stack>
 
-      <Stack direction="row" alignItems="center" spacing={1.5} mt={0.75}>
+      <Stack direction="row" alignItems="center" spacing={1.75} mt={0.75}>
         {WEIGHT_TABS.map((w) => {
           const active = props.loadWeightLb === w;
           return (
@@ -43,14 +43,14 @@ export function TripSummaryHeader(props: TripSummaryHeaderProps) {
               component="button"
               type="button"
               onClick={() => props.onWeightChange(w)}
+              className="tabular-nums"
               sx={{
                 border: 0,
                 background: "transparent",
                 cursor: "pointer",
                 p: 0,
                 pb: 0.4,
-                fontSize: "0.74rem",
-                fontFamily: "var(--font-mono)",
+                fontSize: "0.75rem",
                 fontWeight: active ? 700 : 500,
                 color: active ? "var(--accent-primary)" : "var(--text-secondary)",
                 borderBottom: active ? "2px solid var(--accent-primary)" : "2px solid transparent",
@@ -67,7 +67,7 @@ export function TripSummaryHeader(props: TripSummaryHeaderProps) {
           className="tabular-nums"
           sx={{ ml: "auto", color: "var(--text-muted)", fontSize: "0.7rem" }}
         >
-          {props.intervalMiles} mi step
+          Every {props.intervalMiles} mi
         </Typography>
       </Stack>
     </Box>

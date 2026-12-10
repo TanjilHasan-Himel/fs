@@ -75,9 +75,9 @@ export default function App() {
 
       {state.analysis && (
         <ForecastSlider
-          baseTimeUtc={state.analysis.heatmap_grid.base_time_utc}
-          hoursCount={state.analysis.heatmap_grid.hours_count}
+          grid={state.analysis.heatmap_grid}
           sliderHour={state.sliderHour}
+          metric={state.heatmapMetric}
           isPlaying={state.isPlaying}
           truckMileLabel={truckLabel}
           onSliderChange={state.setSliderHour}

@@ -159,14 +159,40 @@ export function MapView(props: MapViewProps) {
       });
     });
 
-    for (const layer of ["route-checkpoints-layer", "route-segments-layer"]) {
-      map.on("mouseenter", layer, () => {
-        map.getCanvas().style.cursor = "pointer";
+    const hoverPopup = new maplibregl.Popup({
+      closeButton: false,
+      closeOnClick: false,
+      offset: 10,
+      className: "checkpoint-hover-popup",
+    });
+
+    map.on("mouseenter", "route-checkpoints-layer", (e) => {
+      map.getCanvas().style.cursor = "pointer";
+      const feat = e.features?.[0];
+      if (!feat?.properties || feat.geometry.type !== "Point") return;
+      const eta = new Date(String(feat.properties.etaUtc)).toLocaleTimeString(undefined, {
+        hour: "numeric",
+        minute: "2-digit",
       });
-      map.on("mouseleave", layer, () => {
-        map.getCanvas().style.cursor = "";
-      });
-    }
+      const coords = feat.geometry.coordinates as [number, number];
+      hoverPopup
+        .setLngLat(coords)
+        .setText(
+          `Mi ${Math.round(Number(feat.properties.mileMarker))} • ETA ${eta} • ${Math.round(Number(feat.properties.windMph))} mph (${String(feat.properties.riskLevel)})`
+        )
+        .addTo(map);
+    });
+    map.on("mouseleave", "route-checkpoints-layer", () => {
+      map.getCanvas().style.cursor = "";
+      hoverPopup.remove();
+    });
+
+    map.on("mouseenter", "route-segments-layer", () => {
+      map.getCanvas().style.cursor = "pointer";
+    });
+    map.on("mouseleave", "route-segments-layer", () => {
+      map.getCanvas().style.cursor = "";
+    });
 
     mapRef.current = map;
     setMapInstance(map);
