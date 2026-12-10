@@ -43,6 +43,7 @@ export function MapView(props: MapViewProps) {
   const latestBasemapRef = useRef<MapBasemap>(props.basemap);
   latestBasemapRef.current = props.basemap;
   const [is3D, setIs3D] = useState(false);
+  const [mapReady, setMapReady] = useState(false);
   const [mapProbe, setMapProbe] = useState<{
     lat: number;
     lon: number;
@@ -110,6 +111,7 @@ export function MapView(props: MapViewProps) {
 
     map.on("style.load", () => {
       styleReadyRef.current = true;
+      setMapReady(true);
       ensureMapLayers(map, latestDataRef.current);
       if (loadedBasemapRef.current !== latestBasemapRef.current) {
         loadedBasemapRef.current = latestBasemapRef.current;
@@ -322,6 +324,19 @@ export function MapView(props: MapViewProps) {
         ref={containerRef}
         style={{ position: "fixed", inset: 0, width: "100vw", height: "100vh" }}
       />
+      {!mapReady && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 1,
+            background: "linear-gradient(120deg, var(--bg-canvas) 25%, var(--surface-pill) 50%, var(--bg-canvas) 75%)",
+            backgroundSize: "200% 100%",
+            animation: "mapShimmer 1.4s infinite linear",
+            pointerEvents: "none",
+          }}
+        />
+      )}
       <WeatherParticlesOverlay
         map={mapInstance}
         grid={props.analysis?.heatmap_grid}

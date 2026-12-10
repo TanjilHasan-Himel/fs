@@ -26,6 +26,15 @@ input[type="datetime-local"] {
   color-scheme: var(--color-scheme);
 }
 
+@keyframes mapShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
 .tabular-nums {
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;

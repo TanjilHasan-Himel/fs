@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Alert, Box, IconButton, Skeleton, Stack, Tooltip, Typography } from "@mui/material";
+import { Alert, Box, IconButton, Tooltip } from "@mui/material";
 import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
 import type { AnalyzeResponse, IntervalMiles, ThemeMode } from "../types/routing";
 import type { TripPreset } from "../utils/presets";
 import { RouteCard } from "./RouteCard";
+import { RouteSkeletons } from "./RouteSkeletons";
 import { TripForm } from "./TripForm";
 import { TripSummaryHeader } from "./TripSummaryHeader";
 
@@ -108,18 +109,7 @@ export function LeftCommandRail(props: LeftCommandRailProps) {
 
       {(props.loading || props.analysis) && (
         <Box className="rail-scroll" sx={{ overflowY: "auto", flex: 1 }}>
-          {props.loading && (
-            <Stack spacing={1} sx={{ p: 2 }}>
-              {props.slowLoading && (
-                <Typography variant="caption" color="text.secondary" sx={{ textAlign: "center", fontWeight: 500 }}>
-                  Waking up routing engine...
-                </Typography>
-              )}
-              {[0, 1, 2].map((i) => (
-                <Skeleton key={i} variant="rounded" height={64} sx={{ borderRadius: 2 }} />
-              ))}
-            </Stack>
-          )}
+          {props.loading && <RouteSkeletons slowLoading={props.slowLoading} />}
 
           {!props.loading && props.analysis && (
             <Box>
