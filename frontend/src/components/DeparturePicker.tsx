@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Box, IconButton, Stack, Typography } from "@mui/material";
 import ChevronLeftRoundedIcon from "@mui/icons-material/ChevronLeftRounded";
 import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
@@ -22,10 +23,11 @@ export function DeparturePicker({ valueLocal, onChange, onClose }: DeparturePick
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
-  // 7-day forecast horizon grid starting from today
+  const [windowOffset, setWindowOffset] = useState(0);
+
   const days = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(today);
-    d.setDate(today.getDate() + i);
+    d.setDate(today.getDate() + windowOffset + i);
     return {
       date: d,
       weekday: d.toLocaleDateString(undefined, { weekday: "short" }).slice(0, 2),
@@ -35,8 +37,9 @@ export function DeparturePicker({ valueLocal, onChange, onClose }: DeparturePick
   });
 
   const activeKey = `${safeDate.getFullYear()}-${safeDate.getMonth()}-${safeDate.getDate()}`;
-  const monthLabel = safeDate.toLocaleDateString(undefined, { month: "long", year: "numeric" });
-  const timeLabel = safeDate.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  const headerMonth = days[3].date.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const timeInputValue = `${pad(safeDate.getHours())}:${pad(safeDate.getMinutes())}`;
 
   const selectDay = (d: Date) => {
     const next = new Date(d);
@@ -45,20 +48,29 @@ export function DeparturePicker({ valueLocal, onChange, onClose }: DeparturePick
   };
 
   const shiftHours = (deltaHours: number) => {
-    const minDate = new Date(today);
-    const maxDate = new Date(today);
-    maxDate.setDate(today.getDate() + 10);
+    const minDate = new Date(today.getTime() - 24 * 3600 * 1000);
+    const maxDate = new Date(today.getTime() + 11 * 24 * 3600 * 1000);
     const next = new Date(safeDate.getTime() + deltaHours * 3600 * 1000);
     if (next >= minDate && next <= maxDate) {
-      next.setMinutes(0, 0, 0);
       onChange(toLocalIso(next));
     }
+  };
+
+  const handleTimeChange = (hhmm: string) => {
+    const [hStr, mStr] = hhmm.split(":");
+    const hh = Number(hStr);
+    const mm = Number(mStr);
+    if (Number.isNaN(hh) || Number.isNaN(mm)) return;
+    const next = new Date(safeDate);
+    next.setHours(hh, mm, 0, 0);
+    onChange(toLocalIso(next));
   };
 
   const setNow = () => {
     const now = new Date();
     now.setMinutes(0, 0, 0);
     now.setHours(now.getHours() + 1);
+    setWindowOffset(0);
     onChange(toLocalIso(now));
   };
 
@@ -69,11 +81,30 @@ export function DeparturePicker({ valueLocal, onChange, onClose }: DeparturePick
   };
 
   return (
-    <Stack spacing={1.5}>
+    <Stack spacing={1.4}>
       <Stack direction="row" justifyContent="space-between" alignItems="center">
-        <Typography variant="subtitle2" sx={{ fontWeight: 700, fontSize: "0.82rem" }}>
-          {monthLabel}
-        </Typography>
+        <Stack direction="row" alignItems="center" spacing={0.25}>
+          <IconButton
+            size="small"
+            disabled={windowOffset <= -1}
+            onClick={() => setWindowOffset((w) => Math.max(-1, w - 3))}
+            aria-label="Earlier dates"
+          >
+            <ChevronLeftRoundedIcon sx={{ fontSize: 17 }} />
+          </IconButton>
+          <Typography variant="subtitle2" sx={{ fontWeight: 700, fontSize: "0.82rem" }}>
+            {headerMonth}
+          </Typography>
+          <IconButton
+            size="small"
+            disabled={windowOffset >= 5}
+            onClick={() => setWindowOffset((w) => Math.min(5, w + 3))}
+            aria-label="Later dates"
+          >
+            <ChevronRightRoundedIcon sx={{ fontSize: 17 }} />
+          </IconButton>
+        </Stack>
+
         <Box
           component="button"
           type="button"
@@ -88,7 +119,7 @@ export function DeparturePicker({ valueLocal, onChange, onClose }: DeparturePick
             p: 0,
           }}
         >
-          Leave next hr
+          Today
         </Box>
       </Stack>
 
@@ -96,7 +127,7 @@ export function DeparturePicker({ valueLocal, onChange, onClose }: DeparturePick
         {days.map((d) => {
           const active = d.key === activeKey;
           return (
-            <Stack key={d.key} alignItems="center" spacing={0.5}>
+            <Stack key={d.key} alignItems="center" spacing={0.45}>
               <Typography sx={{ fontSize: "0.64rem", fontWeight: 600, color: "var(--text-muted)" }}>
                 {d.weekday}
               </Typography>
@@ -132,19 +163,31 @@ export function DeparturePicker({ valueLocal, onChange, onClose }: DeparturePick
         direction="row"
         alignItems="center"
         justifyContent="space-between"
-        sx={{
-          px: 1,
-          py: 0.6,
-          borderRadius: "10px",
-          bgcolor: "var(--surface-pill)",
-        }}
+        sx={{ px: 0.75, py: 0.5, borderRadius: "10px", bgcolor: "var(--surface-pill)" }}
       >
         <IconButton size="small" onClick={() => shiftHours(-1)} aria-label="Previous hour">
           <ChevronLeftRoundedIcon fontSize="small" />
         </IconButton>
-        <Typography variant="body2" className="tabular-nums" sx={{ fontWeight: 700, fontSize: "0.85rem" }}>
-          {timeLabel}
-        </Typography>
+        <Box
+          component="input"
+          type="time"
+          value={timeInputValue}
+          onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleTimeChange(e.target.value)}
+          className="tabular-nums"
+          aria-label="Departure time"
+          sx={{
+            border: 0,
+            outline: "none",
+            bgcolor: "transparent",
+            color: "var(--text-primary)",
+            fontFamily: "var(--font-sans)",
+            fontSize: "0.84rem",
+            fontWeight: 700,
+            textAlign: "center",
+            colorScheme: "var(--color-scheme)",
+            cursor: "pointer",
+          }}
+        />
         <IconButton size="small" onClick={() => shiftHours(1)} aria-label="Next hour">
           <ChevronRightRoundedIcon fontSize="small" />
         </IconButton>
