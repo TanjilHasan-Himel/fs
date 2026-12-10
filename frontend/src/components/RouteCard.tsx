@@ -51,8 +51,8 @@ export function RouteCard({
         }
       }}
       sx={{
-        px: 2,
-        py: 1.35,
+        px: 2.5,
+        py: 1.65,
         cursor: "pointer",
         backgroundColor: selected ? "var(--surface-selected)" : "transparent",
         borderLeft: selected ? "4px solid var(--accent-primary)" : "4px solid transparent",

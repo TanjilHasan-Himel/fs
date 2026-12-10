@@ -63,7 +63,7 @@ export function LeftCommandRail(props: LeftCommandRailProps) {
         bottom: { xs: "var(--space-2)", md: "auto" },
         left: { xs: "var(--space-2)", md: "var(--space-4)" },
         right: { xs: "var(--space-2)", md: "auto" },
-        width: { xs: "auto", md: 352 },
+        width: { xs: "auto", md: 384 },
         maxHeight: { xs: "45vh", md: "calc(100vh - 32px)" },
         zIndex: "var(--z-panel)",
         display: "flex",
@@ -82,7 +82,7 @@ export function LeftCommandRail(props: LeftCommandRailProps) {
           onWeightChange={props.onWeightChange}
         />
       ) : (
-        <Box sx={{ p: 1.75, borderBottom: props.analysis || props.loading ? "1px solid var(--border-hairline)" : "none" }}>
+        <Box sx={{ p: 2.25, borderBottom: props.analysis || props.loading ? "1px solid var(--border-hairline)" : "none" }}>
           <TripForm
             origin={props.origin}
             destination={props.destination}
