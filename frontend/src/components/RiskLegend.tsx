@@ -1,74 +1,95 @@
-import { useState } from "react";
-import { Box, Collapse, Stack, Typography } from "@mui/material";
-import ExpandLessRoundedIcon from "@mui/icons-material/ExpandLessRounded";
-import ExpandMoreRoundedIcon from "@mui/icons-material/ExpandMoreRounded";
-import { RISK_LEVELS } from "../theme/riskPalette";
-import type { RiskLevel, ThemeMode } from "../types/routing";
-import { RiskBadge } from "./RiskBadge";
+import { Box, Stack, Tooltip, Typography } from "@mui/material";
+import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
+import type { HeatmapMetric } from "../types/routing";
 
 interface RiskLegendProps {
-  themeMode: ThemeMode;
+  metric: HeatmapMetric;
 }
 
-const RULE_HINTS: Record<RiskLevel, string> = {
-  Low: "Wind <25 • Rain <0.10 • Snow <0.5",
-  Moderate: "Wind 25–34 • Rain 0.10–0.24 • Snow 0.5–0.9",
-  High: "Wind 35–44 • Rain 0.25–0.49 • Snow 1.0–1.9",
-  Severe: "Wind 45–54 (or 35–44 + >40k lb)",
-  "No Travel": "Wind >=55 (or 45–54 + >30k lb)",
+const SCALE_CONFIG: Record<
+  HeatmapMetric,
+  { unit: string; gradient: string; ticks: string[] }
+> = {
+  combined: {
+    unit: "Risk",
+    gradient:
+      "linear-gradient(90deg, #38bdf8 0%, #10b981 24%, #f59e0b 52%, #f97316 74%, #ea4335 89%, #b91c1c 100%)",
+    ticks: ["Low", "Mod", "High", "Sev", "Stop"],
+  },
+  wind: {
+    unit: "mph",
+    gradient:
+      "linear-gradient(90deg, #38bdf8 0%, #10b981 35%, #f59e0b 55%, #f97316 72%, #ea4335 86%, #b91c1c 100%)",
+    ticks: ["0", "25", "35", "45", "55+"],
+  },
+  rain: {
+    unit: "in/h",
+    gradient:
+      "linear-gradient(90deg, #bae6fd 0%, #38bdf8 25%, #0284c7 50%, #f59e0b 75%, #ea4335 90%, #b91c1c 100%)",
+    ticks: ["0", "0.1", "0.25", "0.5", "1.0+"],
+  },
+  snow: {
+    unit: "in/h",
+    gradient:
+      "linear-gradient(90deg, #e0f2fe 0%, #7dd3fc 30%, #38bdf8 55%, #818cf8 78%, #c084fc 92%, #be123c 100%)",
+    ticks: ["0", "0.5", "1.0", "2.0", "3.0+"],
+  },
 };
 
-export function RiskLegend({ themeMode }: RiskLegendProps) {
-  const [open, setOpen] = useState(false);
+export function RiskLegend({ metric }: RiskLegendProps) {
+  const cfg = SCALE_CONFIG[metric];
 
   return (
     <Box
-      className={open ? "floating-card" : "floating-pill"}
+      className="floating-pill"
       sx={{
         position: "fixed",
         top: "var(--space-4)",
         right: "var(--space-4)",
         zIndex: "var(--z-panel)",
         px: 1.75,
-        py: 0.85,
-        minWidth: 148,
+        py: 0.9,
+        minWidth: 232,
       }}
     >
-      <Stack
-        direction="row"
-        alignItems="center"
-        justifyContent="space-between"
-        spacing={1}
-        role="button"
-        tabIndex={0}
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            setOpen((o) => !o);
-          }
-        }}
-        sx={{ cursor: "pointer" }}
-      >
-        <Typography variant="caption" sx={{ fontWeight: 700 }}>
-          Risk Legend
+      <Stack direction="row" alignItems="center" spacing={1.25}>
+        <Typography
+          variant="caption"
+          className="tabular-nums"
+          sx={{ fontWeight: 700, color: "var(--text-secondary)", fontSize: "0.68rem", minWidth: 28 }}
+        >
+          {cfg.unit}
         </Typography>
-        {open ? <ExpandLessRoundedIcon fontSize="small" /> : <ExpandMoreRoundedIcon fontSize="small" />}
-      </Stack>
 
-      <Collapse in={open}>
-        <Stack spacing={0.75} mt={1}>
-          {RISK_LEVELS.map((lvl) => (
-            <Stack key={lvl} spacing={0.25}>
-              <RiskBadge level={lvl} themeMode={themeMode} />
-              <Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.66rem" }}>
-                {RULE_HINTS[lvl]}
+        <Box sx={{ flex: 1 }}>
+          <Box
+            sx={{
+              height: 8,
+              borderRadius: "var(--radius-pill)",
+              background: cfg.gradient,
+            }}
+          />
+          <Stack direction="row" justifyContent="space-between" mt={0.35}>
+            {cfg.ticks.map((t) => (
+              <Typography
+                key={t}
+                variant="caption"
+                className="tabular-nums"
+                sx={{ fontSize: "0.64rem", fontWeight: 600, color: "var(--text-secondary)", lineHeight: 1 }}
+              >
+                {t}
               </Typography>
-            </Stack>
-          ))}
-        </Stack>
-      </Collapse>
+            ))}
+          </Stack>
+        </Box>
+
+        <Tooltip
+          title="Load overrides: Wind 45–54 mph + >30,000 lb → No Travel | Wind 35–44 mph + >40,000 lb → Severe"
+          placement="bottom-end"
+        >
+          <InfoOutlinedIcon sx={{ fontSize: 15, color: "var(--text-muted)", cursor: "help" }} />
+        </Tooltip>
+      </Stack>
     </Box>
   );
 }

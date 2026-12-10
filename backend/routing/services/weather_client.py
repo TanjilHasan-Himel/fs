@@ -34,7 +34,7 @@ def _fetch_batch(batch: list[tuple[float, float]], forecast_days: int) -> dict[t
         params={
             "latitude": lats,
             "longitude": lons,
-            "hourly": "wind_speed_10m,rain,snowfall",
+            "hourly": "wind_speed_10m,wind_direction_10m,rain,snowfall",
             "wind_speed_unit": "mph",
             "precipitation_unit": "inch",
             "timezone": "UTC",
@@ -55,6 +55,7 @@ def _fetch_batch(batch: list[tuple[float, float]], forecast_days: int) -> dict[t
         result[pt] = {
             "time": hourly.get("time", []),
             "wind_speed_10m": hourly.get("wind_speed_10m", []),
+            "wind_direction_10m": hourly.get("wind_direction_10m", []),
             "rain": hourly.get("rain", []),
             "snowfall": hourly.get("snowfall", []),
         }
@@ -124,14 +125,15 @@ def sample_hourly_weather(
         except ValueError:
             idx = 0 if target_key < times[0] else len(times) - 1
 
-    def _val(field: str) -> float:
+    def _val(field: str, default: float = 0.0) -> float:
         arr = series.get(field, [])
         if idx < len(arr) and arr[idx] is not None:
             return round(float(arr[idx]), 2)
-        return 0.0
+        return default
 
     return {
         "wind_mph": _val("wind_speed_10m"),
+        "wind_dir_deg": _val("wind_direction_10m", 270.0),
         "rain_in_hr": _val("rain"),
         "snow_in_hr": _val("snowfall"),
     }

@@ -7,10 +7,19 @@ import { MapView } from "./components/MapView";
 import { RiskLegend } from "./components/RiskLegend";
 import { useRouteAnalysis } from "./hooks/useRouteAnalysis";
 import { buildMuiTheme } from "./theme/muiTheme";
+import { interpolateTruckAtHour } from "./utils/mapGeometry";
 
 export default function App() {
   const state = useRouteAnalysis();
   const muiTheme = useMemo(() => buildMuiTheme(state.themeMode), [state.themeMode]);
+
+  const activeRoute =
+    state.analysis?.routes.find((r) => r.id === state.selectedRouteId) ?? state.analysis?.routes[0];
+  const truckAtHour = interpolateTruckAtHour(activeRoute, state.sliderHour);
+  const truckLabel =
+    truckAtHour && activeRoute
+      ? `Truck: Mi ${Math.round(truckAtHour.mileMarker)} / ${Math.round(activeRoute.distance_miles)} mi`
+      : undefined;
 
   return (
     <ThemeProvider theme={muiTheme}>
@@ -25,9 +34,11 @@ export default function App() {
         heatmapMetric={state.heatmapMetric}
         loadWeightLb={state.loadWeightLb}
         fitVersion={state.fitVersion}
+        userCoord={state.userCoord}
         onSelectRoute={state.setSelectedRouteId}
         onSelectCheckpoint={state.selectCheckpoint}
         onFitAll={state.triggerFitAll}
+        onLocateMe={() => state.locateUser(false)}
         onToggleTheme={state.toggleTheme}
       />
 
@@ -50,13 +61,14 @@ export default function App() {
         onIntervalChange={state.setIntervalMiles}
         onSetEditingTrip={state.setIsEditingTrip}
         onSwap={state.swapLocations}
+        onUseMyLocation={() => state.locateUser(true)}
         onSubmit={() => void state.runAnalysis()}
         onSelectPreset={state.applyPreset}
         onSelectRoute={state.setSelectedRouteId}
         onHoverRoute={state.setHoveredRouteId}
       />
 
-      <RiskLegend themeMode={state.themeMode} />
+      <RiskLegend metric={state.heatmapMetric} />
 
       {state.analysis && (
         <ForecastSlider
@@ -65,6 +77,7 @@ export default function App() {
           sliderHour={state.sliderHour}
           metric={state.heatmapMetric}
           isPlaying={state.isPlaying}
+          truckMileLabel={truckLabel}
           onSliderChange={state.setSliderHour}
           onMetricChange={state.setHeatmapMetric}
           onTogglePlay={state.togglePlay}

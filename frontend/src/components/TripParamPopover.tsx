@@ -1,5 +1,6 @@
-import { Chip, InputAdornment, Popover, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
+import { Chip, InputAdornment, Popover, Stack, TextField, Typography } from "@mui/material";
 import type { IntervalMiles } from "../types/routing";
+import { SegmentedPills } from "./SegmentedPills";
 
 interface TripParamPopoverProps {
   kind: "dep" | "weight" | "interval" | null;
@@ -14,6 +15,11 @@ interface TripParamPopoverProps {
 }
 
 const WEIGHT_CHIPS = [20000, 35000, 45000];
+const INTERVAL_OPTIONS = [
+  { value: 10 as IntervalMiles, label: "10 mi" },
+  { value: 25 as IntervalMiles, label: "25 mi" },
+  { value: 50 as IntervalMiles, label: "50 mi" },
+];
 
 export function TripParamPopover(props: TripParamPopoverProps) {
   return (
@@ -72,19 +78,11 @@ export function TripParamPopover(props: TripParamPopoverProps) {
           <Typography variant="caption" color="text.secondary" fontWeight={600}>
             Checkpoint Sampling Interval
           </Typography>
-          <ToggleButtonGroup
-            size="small"
-            exclusive
-            fullWidth
+          <SegmentedPills
             value={props.intervalMiles}
-            onChange={(_, val) => val && props.onIntervalChange(val)}
-          >
-            {[10, 25, 50].map((mi) => (
-              <ToggleButton key={mi} value={mi}>
-                {mi} mi
-              </ToggleButton>
-            ))}
-          </ToggleButtonGroup>
+            options={INTERVAL_OPTIONS}
+            onChange={props.onIntervalChange}
+          />
         </Stack>
       )}
     </Popover>

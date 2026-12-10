@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta, timezone
 from unittest.mock import MagicMock, patch
 import pytest
-from routing.services.geocoding import suggest_places
+from routing.services.geocoding import geocode_place, suggest_places
 from routing.services.heatmap_grid import build_corridor_grid_coords, build_heatmap_payload
 from routing.services.http_client import safe_get
 from routing.services.weather_client import WeatherServiceError, fetch_weather_for_points
@@ -71,3 +71,9 @@ def test_geocoding_parses_city_state_and_boosts_admin1_match(mock_get):
     places = suggest_places("Denver, CO")
     assert places[0]["admin1"] == "Colorado"
     assert mock_get.call_args.kwargs["params"]["name"] == "Denver"
+
+
+def test_geocode_place_accepts_direct_gps_coordinates():
+    loc = geocode_place("My Location (41.8781, -87.6298)")
+    assert loc["lat"] == pytest.approx(41.8781, abs=1e-4)
+    assert loc["lon"] == pytest.approx(-87.6298, abs=1e-4)

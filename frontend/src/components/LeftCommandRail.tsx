@@ -28,6 +28,7 @@ interface LeftCommandRailProps {
   onIntervalChange: (val: IntervalMiles) => void;
   onSetEditingTrip: (editing: boolean) => void;
   onSwap: () => void;
+  onUseMyLocation: () => void;
   onSubmit: () => void;
   onSelectPreset: (preset: TripPreset) => void;
   onSelectRoute: (id: string) => void;
@@ -128,6 +129,7 @@ export function LeftCommandRail(props: LeftCommandRailProps) {
               onWeightChange={props.onWeightChange}
               onIntervalChange={props.onIntervalChange}
               onSwap={props.onSwap}
+              onUseMyLocation={props.onUseMyLocation}
               onSubmit={props.onSubmit}
               onSelectPreset={props.onSelectPreset}
             />

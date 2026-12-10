@@ -67,11 +67,13 @@ def build_heatmap_payload(
         times = series.get("time", [])
         time_index = {t: i for i, t in enumerate(times)}
         wind_arr: list[float] = []
+        wind_dir_arr: list[float] = []
         rain_arr: list[float] = []
         snow_arr: list[float] = []
         for offset in range(hours_count):
             wx = sample_hourly_weather(series, dep + timedelta(hours=offset), time_index=time_index)
             wind_arr.append(wx["wind_mph"])
+            wind_dir_arr.append(wx["wind_dir_deg"])
             rain_arr.append(wx["rain_in_hr"])
             snow_arr.append(wx["snow_in_hr"])
         points_payload.append(
@@ -79,6 +81,7 @@ def build_heatmap_payload(
                 "lat": lat,
                 "lon": lon,
                 "wind": wind_arr,
+                "wind_dir": wind_dir_arr,
                 "rain": rain_arr,
                 "snow": snow_arr,
             }

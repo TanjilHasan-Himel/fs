@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Autocomplete, Box, Button, Chip, IconButton, InputBase, Stack, Tooltip } from "@mui/material";
 import CalendarTodayRoundedIcon from "@mui/icons-material/CalendarTodayRounded";
 import LocationOnRoundedIcon from "@mui/icons-material/LocationOnRounded";
+import MyLocationRoundedIcon from "@mui/icons-material/MyLocationRounded";
 import ScaleRoundedIcon from "@mui/icons-material/ScaleRounded";
 import StraightenRoundedIcon from "@mui/icons-material/StraightenRounded";
 import SwapVertRoundedIcon from "@mui/icons-material/SwapVertRounded";
@@ -25,6 +26,7 @@ interface TripFormProps {
   onWeightChange: (val: number) => void;
   onIntervalChange: (val: IntervalMiles) => void;
   onSwap: () => void;
+  onUseMyLocation: () => void;
   onSubmit: () => void;
   onSelectPreset: (preset: TripPreset) => void;
 }
@@ -74,8 +76,16 @@ export function TripForm(props: TripFormProps) {
             onChange={(_, v) => props.onOriginChange(typeof v === "string" ? v : v ?? "")}
             onInputChange={(_, v) => props.onOriginChange(v)}
             renderInput={(params) => (
-              <Box ref={params.InputProps.ref} sx={{ bgcolor: "var(--surface-pill)", borderRadius: "10px", px: 1.5, py: 0.5 }}>
+              <Box
+                ref={params.InputProps.ref}
+                sx={{ display: "flex", alignItems: "center", bgcolor: "var(--surface-pill)", borderRadius: "10px", pl: 1.5, pr: 0.5, py: 0.4 }}
+              >
                 <InputBase inputProps={params.inputProps} placeholder="Choose starting point" fullWidth sx={{ fontSize: "0.875rem", fontWeight: 500 }} />
+                <Tooltip title="Use my current location">
+                  <IconButton size="small" onClick={props.onUseMyLocation} aria-label="Use current location">
+                    <MyLocationRoundedIcon sx={{ fontSize: 16, color: "var(--accent-primary)" }} />
+                  </IconButton>
+                </Tooltip>
               </Box>
             )}
           />

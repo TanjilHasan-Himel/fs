@@ -62,6 +62,7 @@ export interface HeatmapPoint {
   lat: number;
   lon: number;
   wind: number[];
+  wind_dir?: number[];
   rain: number[];
   snow: number[];
 }

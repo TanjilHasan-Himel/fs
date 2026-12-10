@@ -179,3 +179,36 @@ export function pickRouteCalloutPoints(routes: RouteOption[]): { route: RouteOpt
     return { route, coord: coords[targetIdx] };
   });
 }
+
+export function interpolateTruckAtHour(
+  route: RouteOption | undefined,
+  hourOffset: number
+): { coord: [number, number]; mileMarker: number; windMph: number; arrived: boolean } | null {
+  if (!route || route.checkpoints.length === 0) return null;
+  const cps = route.checkpoints;
+  const targetSec = Math.max(0, hourOffset) * 3600;
+
+  if (targetSec <= cps[0].eta_seconds) {
+    return { coord: [cps[0].lon, cps[0].lat], mileMarker: cps[0].mile_marker, windMph: cps[0].wind_mph, arrived: false };
+  }
+  const last = cps[cps.length - 1];
+  if (targetSec >= last.eta_seconds) {
+    return { coord: [last.lon, last.lat], mileMarker: last.mile_marker, windMph: last.wind_mph, arrived: true };
+  }
+
+  for (let i = 0; i < cps.length - 1; i++) {
+    const a = cps[i];
+    const b = cps[i + 1];
+    if (targetSec >= a.eta_seconds && targetSec <= b.eta_seconds) {
+      const span = b.eta_seconds - a.eta_seconds || 1;
+      const t = (targetSec - a.eta_seconds) / span;
+      return {
+        coord: [a.lon + (b.lon - a.lon) * t, a.lat + (b.lat - a.lat) * t],
+        mileMarker: Number((a.mile_marker + (b.mile_marker - a.mile_marker) * t).toFixed(1)),
+        windMph: Number((a.wind_mph + (b.wind_mph - a.wind_mph) * t).toFixed(1)),
+        arrived: false,
+      };
+    }
+  }
+  return { coord: [last.lon, last.lat], mileMarker: last.mile_marker, windMph: last.wind_mph, arrived: true };
+}

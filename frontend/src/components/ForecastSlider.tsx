@@ -1,7 +1,8 @@
-import { Box, IconButton, Slider, Stack, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
+import { Box, IconButton, Slider, Stack, Typography } from "@mui/material";
 import PauseRoundedIcon from "@mui/icons-material/PauseRounded";
 import PlayArrowRoundedIcon from "@mui/icons-material/PlayArrowRounded";
 import type { HeatmapMetric } from "../types/routing";
+import { SegmentedPills } from "./SegmentedPills";
 
 interface ForecastSliderProps {
   baseTimeUtc: string;
@@ -9,16 +10,17 @@ interface ForecastSliderProps {
   sliderHour: number;
   metric: HeatmapMetric;
   isPlaying: boolean;
+  truckMileLabel?: string;
   onSliderChange: (hour: number) => void;
   onMetricChange: (metric: HeatmapMetric) => void;
   onTogglePlay: () => void;
 }
 
-const METRICS: { value: HeatmapMetric; label: string }[] = [
-  { value: "combined", label: "Risk" },
-  { value: "wind", label: "Wind" },
-  { value: "rain", label: "Rain" },
-  { value: "snow", label: "Snow" },
+const METRICS = [
+  { value: "combined" as HeatmapMetric, label: "Risk" },
+  { value: "wind" as HeatmapMetric, label: "Wind" },
+  { value: "rain" as HeatmapMetric, label: "Rain" },
+  { value: "snow" as HeatmapMetric, label: "Snow" },
 ];
 
 function formatForecastTimestamp(baseIso: string, offsetHours: number): string {
@@ -37,6 +39,7 @@ export function ForecastSlider({
   sliderHour,
   metric,
   isPlaying,
+  truckMileLabel,
   onSliderChange,
   onMetricChange,
   onTogglePlay,
@@ -51,7 +54,7 @@ export function ForecastSlider({
         bottom: { xs: "calc(45vh + 12px)", md: "20px" },
         left: { xs: "50%", md: "calc(50% + 188px)" },
         transform: "translateX(-50%)",
-        width: { xs: "calc(100vw - 16px)", md: "min(620px, calc(100vw - 470px))" },
+        width: { xs: "calc(100vw - 16px)", md: "min(650px, calc(100vw - 470px))" },
         borderRadius: { xs: "20px", md: "var(--radius-pill)" },
         zIndex: "var(--z-panel)",
         px: 2,
@@ -66,8 +69,8 @@ export function ForecastSlider({
           sx={{
             bgcolor: "var(--accent-primary)",
             color: "var(--accent-primary-contrast)",
-            width: 32,
-            height: 32,
+            width: 34,
+            height: 34,
             flexShrink: 0,
             "&:hover": { bgcolor: "var(--accent-primary-hover)" },
           }}
@@ -80,9 +83,15 @@ export function ForecastSlider({
             <Typography variant="caption" className="tabular-nums" sx={{ fontWeight: 700, fontSize: "0.72rem" }}>
               {formatForecastTimestamp(baseTimeUtc, sliderHour)}
             </Typography>
-            <Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.66rem", display: { xs: "none", sm: "inline" } }}>
-              0–48h Forecast
-            </Typography>
+            {truckMileLabel && (
+              <Typography
+                variant="caption"
+                className="tabular-nums"
+                sx={{ fontSize: "0.68rem", fontWeight: 600, color: "var(--accent-primary)", display: { xs: "none", sm: "inline" } }}
+              >
+                {truckMileLabel}
+              </Typography>
+            )}
           </Stack>
           <Slider
             size="small"
@@ -96,30 +105,7 @@ export function ForecastSlider({
           />
         </Box>
 
-        <ToggleButtonGroup
-          size="small"
-          exclusive
-          value={metric}
-          onChange={(_, val) => val && onMetricChange(val)}
-          sx={{
-            bgcolor: "var(--surface-pill)",
-            borderRadius: "var(--radius-pill)",
-            p: 0.25,
-            "& .MuiToggleButton-root": {
-              border: 0,
-              borderRadius: "var(--radius-pill) !important",
-              px: 1.1,
-              py: 0.25,
-              fontSize: "0.7rem",
-            },
-          }}
-        >
-          {METRICS.map((m) => (
-            <ToggleButton key={m.value} value={m.value}>
-              {m.label}
-            </ToggleButton>
-          ))}
-        </ToggleButtonGroup>
+        <SegmentedPills value={metric} options={METRICS} onChange={onMetricChange} />
       </Stack>
     </Box>
   );

@@ -47,6 +47,7 @@ export function useRouteAnalysis() {
   const [fitVersion, setFitVersion] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(false);
   const [slowLoading, setSlowLoading] = useState<boolean>(false);
+  const [userCoord, setUserCoord] = useState<[number, number] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
@@ -166,6 +167,23 @@ export function useRouteAnalysis() {
     setSelectedCheckpointRef({ routeId, index });
   }, []);
 
+  const locateUser = useCallback((setAsOrigin: boolean) => {
+    if (!navigator.geolocation) {
+      setError("Geolocation is not supported by your browser.");
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = Number(pos.coords.latitude.toFixed(4));
+        const lon = Number(pos.coords.longitude.toFixed(4));
+        setUserCoord([lon, lat]);
+        if (setAsOrigin) setOrigin(`My Location (${lat}, ${lon})`);
+      },
+      () => setError("Location permission denied or unavailable."),
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
+  }, []);
+
   return {
     themeMode,
     toggleTheme,
@@ -199,6 +217,8 @@ export function useRouteAnalysis() {
     triggerFitAll: () => setFitVersion((v) => v + 1),
     loading,
     slowLoading,
+    userCoord,
+    locateUser,
     error,
     clearError: () => setError(null),
     runAnalysis,
