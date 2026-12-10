@@ -1,4 +1,4 @@
-import { RISK_SCORE } from "../theme/riskPalette";
+import { RISK_SCORE, readCssToken } from "../theme/riskPalette";
 import type { HeatmapGrid, HeatmapMetric, RiskLevel, RouteOption } from "../types/routing";
 import { getRiskScoreClient } from "./recalculateRisk";
 
@@ -49,12 +49,17 @@ export function buildSegmentedRouteGeoJson(
   palette: Record<RiskLevel, { color: string }>
 ): GeoJSON.FeatureCollection<GeoJSON.LineString> {
   const features: GeoJSON.Feature<GeoJSON.LineString>[] = [];
+  const lowRoute = readCssToken("--route-low", "#1a73e8");
+  const lowCasing = readCssToken("--route-low-casing", "#1557b0");
+  const altFill = readCssToken("--route-unselected", "#aecbfa");
+  const altCasing = readCssToken("--route-unselected-casing", "#6b8cc7");
 
   for (const route of routes) {
     const isSelected = route.id === selectedRouteId;
     const isHovered = route.id === hoveredRouteId;
-    const width = isSelected ? 6 : isHovered ? 5 : 3;
-    const opacity = isSelected || isHovered ? 0.96 : 0.36;
+    const width = isSelected ? 5.5 : isHovered ? 5 : 4;
+    const casingWidth = isSelected ? 9 : isHovered ? 8 : 6.5;
+    const opacity = isSelected || isHovered ? 1 : 0.85;
     const coords = route.coordinates;
     const cps = route.checkpoints;
 
@@ -75,12 +80,19 @@ export function buildSegmentedRouteGeoJson(
           ? cps[i].risk_level
           : cps[i + 1].risk_level;
 
+      const color =
+        segRisk === "Low" ? (isSelected ? lowRoute : altFill) : palette[segRisk].color;
+      const casingColor =
+        isSelected || segRisk !== "Low" ? (segRisk === "Low" ? lowCasing : "#1e293b") : altCasing;
+
       features.push({
         type: "Feature",
         properties: {
           routeId: route.id,
-          color: palette[segRisk].color,
+          color,
+          casingColor,
           width,
+          casingWidth,
           opacity,
           isSelected,
         },
@@ -101,14 +113,16 @@ export function buildCheckpointsGeoJson(
   const activeRoute = routes.find((r) => r.id === selectedRouteId) ?? routes[0];
   if (!activeRoute) return { type: "FeatureCollection", features: [] };
 
+  const lowRoute = readCssToken("--route-low", "#1a73e8");
   const features: GeoJSON.Feature<GeoJSON.Point>[] = activeRoute.checkpoints.map((cp) => ({
     type: "Feature",
     properties: {
       routeId: activeRoute.id,
       routeName: activeRoute.name,
       index: cp.index,
-      color: palette[cp.risk_level].color,
+      color: cp.risk_level === "Low" ? lowRoute : palette[cp.risk_level].color,
       riskLevel: cp.risk_level,
+      isHazard: cp.risk_level === "High" || cp.risk_level === "Severe" || cp.risk_level === "No Travel",
       mileMarker: cp.mile_marker,
     },
     geometry: { type: "Point", coordinates: [cp.lon, cp.lat] },
@@ -136,22 +150,32 @@ export function buildHeatmapGeoJson(
 
     let intensity = 0;
     if (metric === "wind") {
-      intensity = Math.min(1, w / 60);
+      intensity = Math.max(0.18, Math.min(1, w / 55));
     } else if (metric === "rain") {
-      intensity = Math.min(1, r / 1.1);
+      intensity = r > 0 ? Math.max(0.25, Math.min(1, r / 1.0)) : 0.08;
     } else if (metric === "snow") {
-      intensity = Math.min(1, s / 3.2);
+      intensity = s > 0 ? Math.max(0.25, Math.min(1, s / 3.0)) : 0.08;
     } else {
       const score = getRiskScoreClient(w, r, s, safeWeight);
-      intensity = (score - 1) / 4;
+      intensity = Math.max(0.22, (score - 1) / 4);
     }
 
     return {
       type: "Feature",
-      properties: { intensity: Math.max(0.08, intensity) },
+      properties: { intensity },
       geometry: { type: "Point", coordinates: [pt.lon, pt.lat] },
     };
   });
 
   return { type: "FeatureCollection", features };
+}
+
+export function pickRouteCalloutPoints(routes: RouteOption[]): { route: RouteOption; coord: [number, number] }[] {
+  const fractions = [0.5, 0.35, 0.65];
+  return routes.map((route, idx) => {
+    const coords = route.coordinates;
+    const frac = fractions[idx % fractions.length];
+    const targetIdx = Math.min(coords.length - 1, Math.max(0, Math.floor(coords.length * frac)));
+    return { route, coord: coords[targetIdx] };
+  });
 }

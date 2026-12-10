@@ -21,16 +21,17 @@ function defaultDepartureLocal(): string {
 }
 
 if (typeof document !== "undefined") {
-  document.documentElement.setAttribute("data-theme", "dark");
+  document.documentElement.setAttribute("data-theme", "light");
 }
 
 export function useRouteAnalysis() {
-  const [themeMode, setThemeMode] = useState<ThemeMode>("dark");
+  const [themeMode, setThemeMode] = useState<ThemeMode>("light");
   const [origin, setOrigin] = useState("Denver, CO");
   const [destination, setDestination] = useState("Chicago, IL");
   const [departureLocal, setDepartureLocal] = useState(defaultDepartureLocal);
   const [loadWeightLb, setLoadWeightLb] = useState<number>(42000);
   const [intervalMiles, setIntervalMiles] = useState<IntervalMiles>(25);
+  const [isEditingTrip, setIsEditingTrip] = useState<boolean>(true);
 
   const [rawAnalysis, setRawAnalysis] = useState<AnalyzeResponse | null>(null);
   const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null);
@@ -60,7 +61,7 @@ export function useRouteAnalysis() {
 
   const toggleTheme = useCallback(() => {
     setThemeMode((prev) => {
-      const next: ThemeMode = prev === "dark" ? "light" : "dark";
+      const next: ThemeMode = prev === "light" ? "dark" : "light";
       document.documentElement.setAttribute("data-theme", next);
       return next;
     });
@@ -132,15 +133,14 @@ export function useRouteAnalysis() {
         setRawAnalysis(data);
         setSelectedRouteId(data.routes[0]?.id ?? null);
         setSliderHour(0);
+        setIsEditingTrip(false);
         setFitVersion((v) => v + 1);
       } catch (err) {
         if ((err as Error).name !== "AbortError") {
           setError((err as Error).message || "Failed to analyze routes.");
         }
       } finally {
-        if (abortRef.current === ctrl) {
-          setLoading(false);
-        }
+        if (abortRef.current === ctrl) setLoading(false);
       }
     },
     [origin, destination, departureLocal, loadWeightLb, intervalMiles]
@@ -179,6 +179,8 @@ export function useRouteAnalysis() {
     setLoadWeightLb,
     intervalMiles,
     setIntervalMiles,
+    isEditingTrip,
+    setIsEditingTrip,
     analysis,
     selectedRouteId,
     setSelectedRouteId,

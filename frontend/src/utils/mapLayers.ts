@@ -2,23 +2,10 @@ import type maplibregl from "maplibre-gl";
 import { readCssToken } from "../theme/riskPalette";
 import type { RiskLevel, ThemeMode } from "../types/routing";
 
-export function buildBasemapStyle(mode: ThemeMode): maplibregl.StyleSpecification {
-  const tile =
-    mode === "dark"
-      ? "https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png"
-      : "https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}@2x.png";
-  return {
-    version: 8,
-    sources: {
-      carto: {
-        type: "raster",
-        tiles: [tile],
-        tileSize: 256,
-        attribution: "© OpenStreetMap contributors © CARTO",
-      },
-    },
-    layers: [{ id: "carto-base", type: "raster", source: "carto" }],
-  };
+export function getBasemapStyleUrl(mode: ThemeMode): string {
+  return mode === "dark"
+    ? "https://tiles.openfreemap.org/styles/dark"
+    : "https://tiles.openfreemap.org/styles/liberty";
 }
 
 export function ensureMapLayers(
@@ -31,6 +18,7 @@ export function ensureMapLayers(
   }
 ): void {
   const { routeLinesGeo, checkpointsGeo, heatmapGeo, palette } = data;
+  const stroke = readCssToken("--map-marker-stroke", "#ffffff");
 
   if (!map.getSource("weather-heatmap")) {
     map.addSource("weather-heatmap", { type: "geojson", data: heatmapGeo });
@@ -40,22 +28,24 @@ export function ensureMapLayers(
       source: "weather-heatmap",
       paint: {
         "heatmap-weight": ["get", "intensity"],
-        "heatmap-intensity": ["interpolate", ["linear"], ["zoom"], 3, 1.1, 8, 1.8],
-        "heatmap-radius": ["interpolate", ["linear"], ["zoom"], 3, 28, 7, 56, 10, 82],
-        "heatmap-opacity": 0.68,
+        "heatmap-intensity": ["interpolate", ["linear"], ["zoom"], 3, 1.5, 8, 2.3],
+        "heatmap-radius": ["interpolate", ["linear"], ["zoom"], 3, 42, 6, 68, 9, 95],
+        "heatmap-opacity": 0.56,
         "heatmap-color": [
           "interpolate",
           ["linear"],
           ["heatmap-density"],
           0,
           "rgba(0,0,0,0)",
-          0.2,
-          palette.Low.color,
-          0.45,
+          0.16,
+          "rgba(56, 189, 248, 0.42)",
+          0.36,
+          "rgba(16, 185, 129, 0.54)",
+          0.56,
           palette.Moderate.color,
-          0.68,
+          0.74,
           palette.High.color,
-          0.85,
+          0.88,
           palette.Severe.color,
           1.0,
           palette["No Travel"].color,
@@ -66,6 +56,17 @@ export function ensureMapLayers(
 
   if (!map.getSource("route-segments")) {
     map.addSource("route-segments", { type: "geojson", data: routeLinesGeo });
+    map.addLayer({
+      id: "route-casing-layer",
+      type: "line",
+      source: "route-segments",
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: {
+        "line-color": ["get", "casingColor"],
+        "line-width": ["get", "casingWidth"],
+        "line-opacity": ["get", "opacity"],
+      },
+    });
     map.addLayer({
       id: "route-segments-layer",
       type: "line",
@@ -86,10 +87,21 @@ export function ensureMapLayers(
       type: "circle",
       source: "route-checkpoints",
       paint: {
-        "circle-radius": ["interpolate", ["linear"], ["zoom"], 4, 4.5, 8, 7],
+        "circle-radius": [
+          "interpolate",
+          ["linear"],
+          ["zoom"],
+          3,
+          ["case", ["get", "isHazard"], 4.5, 2.5],
+          6,
+          ["case", ["get", "isHazard"], 6, 4],
+          9,
+          ["case", ["get", "isHazard"], 8, 6],
+        ],
         "circle-color": ["get", "color"],
-        "circle-stroke-width": 1.75,
-        "circle-stroke-color": readCssToken("--map-marker-stroke", "#ffffff"),
+        "circle-stroke-width": ["case", ["get", "isHazard"], 1.75, 1],
+        "circle-stroke-color": stroke,
+        "circle-opacity": ["case", ["get", "isHazard"], 0.98, 0.88],
       },
     });
   }

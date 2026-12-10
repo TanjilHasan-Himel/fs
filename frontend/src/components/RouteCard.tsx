@@ -39,34 +39,34 @@ export function RouteCard({
         }
       }}
       sx={{
-        p: 1.5,
+        p: 1.35,
         borderRadius: "var(--radius-md)",
         cursor: "pointer",
-        backgroundColor: selected ? "var(--surface-hover)" : "var(--surface-subtle)",
-        border: selected
-          ? "1.5px solid var(--accent-primary)"
-          : "1px solid var(--border-hairline)",
-        transition: "border-color 150ms ease, background-color 150ms ease",
-        "&:hover": { backgroundColor: "var(--surface-hover)" },
+        backgroundColor: selected ? "var(--surface-selected)" : "var(--surface-card)",
+        borderLeft: selected ? "4px solid var(--accent-primary)" : "4px solid transparent",
+        borderTop: "1px solid var(--border-hairline)",
+        borderRight: "1px solid var(--border-hairline)",
+        borderBottom: "1px solid var(--border-hairline)",
+        transition: "background-color 140ms ease, border-color 140ms ease",
+        "&:hover": { backgroundColor: selected ? "var(--surface-selected)" : "var(--surface-hover)" },
       }}
     >
       <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
         <Stack direction="row" alignItems="center" spacing={0.75} minWidth={0}>
-          <Typography
-            variant="subtitle2"
-            noWrap
-            sx={{ fontWeight: 700, color: "var(--text-primary)" }}
-          >
-            #{route.rank} {route.name}
+          <Typography variant="subtitle2" className="tabular-nums" sx={{ fontWeight: 700 }}>
+            {formatDuration(route.duration_seconds)}
+          </Typography>
+          <Typography variant="caption" noWrap sx={{ color: "var(--text-secondary)", fontWeight: 600 }}>
+            • {route.name}
           </Typography>
           {route.is_recommended && (
             <Chip
               size="small"
-              icon={<VerifiedRoundedIcon sx={{ fontSize: "14px !important" }} />}
-              label={summary.has_no_travel ? "Least Hazardous" : "Recommended"}
+              icon={<VerifiedRoundedIcon sx={{ fontSize: "13px !important" }} />}
+              label={summary.has_no_travel ? "Safest" : "Best"}
               sx={{
                 height: 20,
-                fontSize: "0.68rem",
+                fontSize: "0.66rem",
                 bgcolor: summary.has_no_travel ? "var(--risk-high-bg)" : "var(--accent-soft)",
                 color: summary.has_no_travel ? "var(--risk-high)" : "var(--accent-primary)",
               }}
@@ -79,9 +79,9 @@ export function RouteCard({
       <Typography
         variant="caption"
         className="tabular-nums"
-        sx={{ display: "block", mt: 0.5, color: "var(--text-secondary)" }}
+        sx={{ display: "block", mt: 0.4, color: "var(--text-secondary)", fontSize: "0.72rem" }}
       >
-        {route.recommendation_reason}
+        {route.distance_miles.toFixed(0)} mi • {route.recommendation_reason}
       </Typography>
 
       {summary.has_no_travel && (
@@ -90,11 +90,10 @@ export function RouteCard({
           spacing={0.75}
           alignItems="flex-start"
           sx={{
-            mt: 1,
+            mt: 0.85,
             p: 0.75,
             borderRadius: "var(--radius-sm)",
             bgcolor: "var(--risk-no-travel-bg)",
-            border: "1px solid var(--risk-no-travel)",
           }}
         >
           <WarningRoundedIcon sx={{ fontSize: 15, color: "var(--risk-no-travel)", mt: 0.1 }} />
@@ -104,15 +103,14 @@ export function RouteCard({
         </Stack>
       )}
 
-      {/* Proportional Risk Strip */}
       <Box
         sx={{
           display: "flex",
-          height: 6,
+          height: 5,
           borderRadius: "var(--radius-pill)",
           overflow: "hidden",
-          mt: 1.25,
-          bgcolor: "var(--surface-subtle)",
+          mt: 1,
+          bgcolor: "var(--surface-pill)",
         }}
       >
         {RISK_LEVELS.map((lvl) => {
@@ -121,24 +119,12 @@ export function RouteCard({
           return (
             <Box
               key={lvl}
-              sx={{ width: `${pct}%`, bgcolor: palette[lvl].color }}
+              sx={{ width: `${pct}%`, bgcolor: lvl === "Low" ? "var(--route-low)" : palette[lvl].color }}
               title={`${lvl}: ${summary.miles_by_risk[lvl]} mi`}
             />
           );
         })}
       </Box>
-
-      <Stack
-        direction="row"
-        justifyContent="space-between"
-        className="tabular-nums"
-        sx={{ mt: 1, fontSize: "0.72rem", color: "var(--text-secondary)" }}
-      >
-        <span>{route.distance_miles.toFixed(0)} mi</span>
-        <span>{formatDuration(route.duration_seconds)}</span>
-        <span>Sev: {summary.severe_miles} mi</span>
-        <span>High: {summary.high_miles} mi</span>
-      </Stack>
     </Box>
   );
 }

@@ -27,16 +27,18 @@ export default function App() {
         fitVersion={state.fitVersion}
         onSelectRoute={state.setSelectedRouteId}
         onSelectCheckpoint={state.selectCheckpoint}
+        onFitAll={state.triggerFitAll}
+        onToggleTheme={state.toggleTheme}
       />
 
       <LeftCommandRail
         themeMode={state.themeMode}
-        onToggleTheme={state.toggleTheme}
         origin={state.origin}
         destination={state.destination}
         departureLocal={state.departureLocal}
         loadWeightLb={state.loadWeightLb}
         intervalMiles={state.intervalMiles}
+        isEditingTrip={state.isEditingTrip}
         loading={state.loading}
         slowLoading={state.slowLoading}
         analysis={state.analysis}
@@ -46,6 +48,7 @@ export default function App() {
         onDepartureChange={state.setDepartureLocal}
         onWeightChange={state.setLoadWeightLb}
         onIntervalChange={state.setIntervalMiles}
+        onSetEditingTrip={state.setIsEditingTrip}
         onSwap={state.swapLocations}
         onSubmit={() => void state.runAnalysis()}
         onSelectPreset={state.applyPreset}
@@ -53,11 +56,7 @@ export default function App() {
         onHoverRoute={state.setHoveredRouteId}
       />
 
-      <RiskLegend
-        themeMode={state.themeMode}
-        hasRoutes={Boolean(state.analysis)}
-        onFitAll={state.triggerFitAll}
-      />
+      <RiskLegend themeMode={state.themeMode} />
 
       {state.analysis && (
         <ForecastSlider

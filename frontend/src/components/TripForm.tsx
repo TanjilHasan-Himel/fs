@@ -1,23 +1,15 @@
-import {
-  Autocomplete,
-  Box,
-  Button,
-  Chip,
-  IconButton,
-  InputAdornment,
-  Stack,
-  TextField,
-  ToggleButton,
-  ToggleButtonGroup,
-  Tooltip,
-  Typography,
-} from "@mui/material";
-import RouteRoundedIcon from "@mui/icons-material/RouteRounded";
+import { useState } from "react";
+import { Autocomplete, Box, Button, Chip, IconButton, InputBase, Stack, Tooltip } from "@mui/material";
+import CalendarTodayRoundedIcon from "@mui/icons-material/CalendarTodayRounded";
+import LocationOnRoundedIcon from "@mui/icons-material/LocationOnRounded";
+import ScaleRoundedIcon from "@mui/icons-material/ScaleRounded";
+import StraightenRoundedIcon from "@mui/icons-material/StraightenRounded";
 import SwapVertRoundedIcon from "@mui/icons-material/SwapVertRounded";
 import { usePlaceSuggestions } from "../hooks/usePlaceSuggestions";
 import type { IntervalMiles } from "../types/routing";
 import type { TripPreset } from "../utils/presets";
 import { ScenarioPills } from "./ScenarioPills";
+import { TripParamPopover } from "./TripParamPopover";
 
 interface TripFormProps {
   origin: string;
@@ -26,6 +18,7 @@ interface TripFormProps {
   loadWeightLb: number;
   intervalMiles: IntervalMiles;
   loading: boolean;
+  showPresets: boolean;
   onOriginChange: (val: string) => void;
   onDestinationChange: (val: string) => void;
   onDepartureChange: (val: string) => void;
@@ -36,18 +29,42 @@ interface TripFormProps {
   onSelectPreset: (preset: TripPreset) => void;
 }
 
-const WEIGHT_CHIPS = [20000, 35000, 45000];
-
 export function TripForm(props: TripFormProps) {
   const originOptions = usePlaceSuggestions(props.origin);
   const destOptions = usePlaceSuggestions(props.destination);
+  const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
+  const [activePopover, setActivePopover] = useState<"dep" | "weight" | "interval" | null>(null);
+
+  const openPop = (kind: "dep" | "weight" | "interval", el: HTMLElement) => {
+    setActivePopover(kind);
+    setAnchorEl(el);
+  };
+
+  const depLabel = new Date(props.departureLocal).toLocaleString(undefined, {
+    weekday: "short",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+  const weightLabel = `${Math.round((Number.isFinite(props.loadWeightLb) ? props.loadWeightLb : 0) / 1000)}k lb`;
 
   return (
     <Stack spacing={1.5}>
-      <ScenarioPills onSelectPreset={props.onSelectPreset} />
+      <Stack direction="row" alignItems="center" spacing={1.25}>
+        <Stack alignItems="center" spacing={0.5} sx={{ width: 16, flexShrink: 0 }}>
+          <Box
+            sx={{
+              width: 10,
+              height: 10,
+              borderRadius: "50%",
+              bgcolor: "var(--pin-origin)",
+              boxShadow: "0 0 0 3px var(--accent-soft)",
+            }}
+          />
+          <Box sx={{ width: 2, height: 22, borderLeft: "2px dotted var(--text-muted)" }} />
+          <LocationOnRoundedIcon sx={{ fontSize: 16, color: "var(--pin-dest)" }} />
+        </Stack>
 
-      <Box sx={{ position: "relative" }}>
-        <Stack spacing={1}>
+        <Stack spacing={0.85} sx={{ flex: 1 }}>
           <Autocomplete
             freeSolo
             size="small"
@@ -57,7 +74,9 @@ export function TripForm(props: TripFormProps) {
             onChange={(_, v) => props.onOriginChange(typeof v === "string" ? v : v ?? "")}
             onInputChange={(_, v) => props.onOriginChange(v)}
             renderInput={(params) => (
-              <TextField {...params} label="Origin" placeholder="City, State" fullWidth />
+              <Box ref={params.InputProps.ref} sx={{ bgcolor: "var(--surface-pill)", borderRadius: "10px", px: 1.5, py: 0.5 }}>
+                <InputBase inputProps={params.inputProps} placeholder="Choose starting point" fullWidth sx={{ fontSize: "0.875rem", fontWeight: 500 }} />
+              </Box>
             )}
           />
           <Autocomplete
@@ -69,113 +88,82 @@ export function TripForm(props: TripFormProps) {
             onChange={(_, v) => props.onDestinationChange(typeof v === "string" ? v : v ?? "")}
             onInputChange={(_, v) => props.onDestinationChange(v)}
             renderInput={(params) => (
-              <TextField {...params} label="Destination" placeholder="City, State" fullWidth />
+              <Box ref={params.InputProps.ref} sx={{ bgcolor: "var(--surface-pill)", borderRadius: "10px", px: 1.5, py: 0.5 }}>
+                <InputBase inputProps={params.inputProps} placeholder="Choose destination" fullWidth sx={{ fontSize: "0.875rem", fontWeight: 500 }} />
+              </Box>
             )}
           />
         </Stack>
+
         <Tooltip title="Swap origin & destination">
           <IconButton
             size="small"
             onClick={props.onSwap}
             aria-label="Swap origin and destination"
-            sx={{
-              position: "absolute",
-              right: 8,
-              top: "50%",
-              transform: "translateY(-50%)",
-              bgcolor: "var(--surface-elevated)",
-              border: "1px solid var(--border-hairline)",
-              zIndex: 2,
-            }}
+            sx={{ bgcolor: "var(--surface-pill)", "&:hover": { bgcolor: "var(--surface-pill-hover)" } }}
           >
             <SwapVertRoundedIcon fontSize="small" />
           </IconButton>
         </Tooltip>
-      </Box>
+      </Stack>
 
-      <TextField
-        size="small"
-        label="Departure (Local)"
-        type="datetime-local"
-        value={props.departureLocal}
-        onChange={(e) => props.onDepartureChange(e.target.value)}
-        slotProps={{ inputLabel: { shrink: true } }}
-        fullWidth
-      />
-
-      <Box>
-        <TextField
+      <Stack direction="row" spacing={0.75} flexWrap="wrap">
+        <Chip
+          icon={<CalendarTodayRoundedIcon sx={{ fontSize: "13px !important" }} />}
+          label={depLabel}
           size="small"
-          label="Load Weight"
-          type="number"
-          value={Number.isNaN(props.loadWeightLb) ? "" : props.loadWeightLb}
-          onChange={(e) =>
-            props.onWeightChange(
-              e.target.value === ""
-                ? Number.NaN
-                : Math.min(200000, Math.max(0, Number(e.target.value)))
-            )
-          }
-          slotProps={{
-            input: {
-              endAdornment: <InputAdornment position="end">lb</InputAdornment>,
-              className: "tabular-nums",
-            },
-          }}
-          fullWidth
+          onClick={(e) => openPop("dep", e.currentTarget)}
+          sx={{ bgcolor: "var(--surface-pill)", "&:hover": { bgcolor: "var(--surface-pill-hover)" } }}
         />
-        <Stack direction="row" spacing={0.75} mt={0.75} alignItems="center">
-          {WEIGHT_CHIPS.map((w) => (
-            <Chip
-              key={w}
-              label={`${w / 1000}k lb`}
-              size="small"
-              color={props.loadWeightLb === w ? "primary" : "default"}
-              variant={props.loadWeightLb === w ? "filled" : "outlined"}
-              onClick={() => props.onWeightChange(w)}
-              sx={{ height: 24 }}
-            />
-          ))}
-          <Typography variant="caption" color="text.secondary" sx={{ ml: "auto", fontSize: "0.68rem" }}>
-            Live what-if
-          </Typography>
-        </Stack>
-      </Box>
-
-      <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
-        <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
-          Sample Every
-        </Typography>
-        <ToggleButtonGroup
+        <Chip
+          icon={<ScaleRoundedIcon sx={{ fontSize: "14px !important" }} />}
+          label={weightLabel}
           size="small"
-          exclusive
-          value={props.intervalMiles}
-          onChange={(_, val) => val && props.onIntervalChange(val)}
-        >
-          {[10, 25, 50].map((mi) => (
-            <ToggleButton key={mi} value={mi} sx={{ px: 1.5, py: 0.4, fontSize: "0.75rem" }}>
-              {mi} mi
-            </ToggleButton>
-          ))}
-        </ToggleButtonGroup>
+          onClick={(e) => openPop("weight", e.currentTarget)}
+          sx={{ bgcolor: "var(--surface-pill)", "&:hover": { bgcolor: "var(--surface-pill-hover)" } }}
+        />
+        <Chip
+          icon={<StraightenRoundedIcon sx={{ fontSize: "14px !important" }} />}
+          label={`${props.intervalMiles} mi`}
+          size="small"
+          onClick={(e) => openPop("interval", e.currentTarget)}
+          sx={{ bgcolor: "var(--surface-pill)", "&:hover": { bgcolor: "var(--surface-pill-hover)" } }}
+        />
       </Stack>
 
       <Button
         variant="contained"
         fullWidth
         disabled={props.loading}
-        startIcon={<RouteRoundedIcon />}
         onClick={props.onSubmit}
         sx={{
           py: 1,
-          borderRadius: "var(--radius-md)",
+          borderRadius: "var(--radius-pill)",
           bgcolor: "var(--accent-primary)",
           color: "var(--accent-primary-contrast)",
-          "&:hover": { opacity: 0.92, bgcolor: "var(--accent-primary)" },
+          boxShadow: "none",
+          "&:hover": { bgcolor: "var(--accent-primary-hover)", boxShadow: "none" },
         }}
       >
-        {props.loading ? "Analyzing Corridor..." : "Analyze Routes"}
+        {props.loading ? "Finding safest route..." : "Get Truck Routes"}
       </Button>
+
+      {props.showPresets && <ScenarioPills onSelectPreset={props.onSelectPreset} />}
+
+      <TripParamPopover
+        kind={activePopover}
+        anchorEl={anchorEl}
+        departureLocal={props.departureLocal}
+        loadWeightLb={props.loadWeightLb}
+        intervalMiles={props.intervalMiles}
+        onClose={() => {
+          setAnchorEl(null);
+          setActivePopover(null);
+        }}
+        onDepartureChange={props.onDepartureChange}
+        onWeightChange={props.onWeightChange}
+        onIntervalChange={props.onIntervalChange}
+      />
     </Stack>
   );
 }

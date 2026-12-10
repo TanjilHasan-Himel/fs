@@ -4,6 +4,10 @@
   box-sizing: border-box;
 }
 
+html {
+  color-scheme: var(--color-scheme);
+}
+
 html,
 body,
 #root {
@@ -18,22 +22,33 @@ body,
   -webkit-font-smoothing: antialiased;
 }
 
+input[type="datetime-local"] {
+  color-scheme: var(--color-scheme);
+}
+
 .tabular-nums {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
-.glass-panel {
-  background: var(--surface-glass);
-  backdrop-filter: blur(var(--blur-glass));
-  -webkit-backdrop-filter: blur(var(--blur-glass));
+.floating-card {
+  background: var(--surface-card);
   border: 1px solid var(--border-hairline);
   box-shadow: var(--shadow-panel);
   border-radius: var(--radius-panel);
 }
 
+.floating-pill {
+  background: var(--surface-glass);
+  backdrop-filter: blur(var(--blur-glass));
+  -webkit-backdrop-filter: blur(var(--blur-glass));
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-panel);
+  border-radius: var(--radius-pill);
+}
+
 .rail-scroll::-webkit-scrollbar {
-  width: 6px;
+  width: 5px;
 }
 
 .rail-scroll::-webkit-scrollbar-thumb {
@@ -43,16 +58,41 @@ body,
 
 .maplibregl-ctrl-bottom-right {
   margin-right: var(--space-3);
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--space-2);
 }
 
 .maplibregl-ctrl-attrib {
   background: var(--surface-glass) !important;
   color: var(--text-muted) !important;
-  border-radius: var(--radius-sm) !important;
+  border-radius: var(--radius-pill) !important;
+  padding: 2px 8px !important;
   font-size: 10px !important;
+  box-shadow: var(--shadow-card);
 }
 
 .maplibregl-ctrl-attrib a {
   color: var(--text-secondary) !important;
+}
+
+.route-callout-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 9999px;
+  background: var(--surface-card);
+  color: var(--text-primary);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-card);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.route-callout-pill:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-panel);
 }

@@ -1,8 +1,8 @@
 import { Box, Divider, IconButton, Stack, Typography } from "@mui/material";
-import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
-import AirRoundedIcon from "@mui/icons-material/AirRounded";
-import WaterDropRoundedIcon from "@mui/icons-material/WaterDropRounded";
 import AcUnitRoundedIcon from "@mui/icons-material/AcUnitRounded";
+import AirRoundedIcon from "@mui/icons-material/AirRounded";
+import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
+import WaterDropRoundedIcon from "@mui/icons-material/WaterDropRounded";
 import type { Checkpoint, ThemeMode } from "../types/routing";
 import { RiskBadge } from "./RiskBadge";
 
@@ -27,13 +27,13 @@ export function CheckpointInspector({
 
   return (
     <Box
-      className="glass-panel"
+      className="floating-card"
       sx={{
         position: "fixed",
-        right: "var(--space-4)",
+        right: 68,
         top: { xs: 68, md: "auto" },
         bottom: { xs: "auto", md: 96 },
-        width: 300,
+        width: 292,
         zIndex: "var(--z-overlay)",
         p: 2,
       }}
@@ -96,10 +96,7 @@ export function CheckpointInspector({
           mt: 1.25,
           p: 1,
           borderRadius: "var(--radius-sm)",
-          bgcolor: checkpoint.load_override ? "var(--risk-severe-bg)" : "var(--surface-subtle)",
-          border: checkpoint.load_override
-            ? "1px solid var(--risk-severe)"
-            : "1px solid var(--border-hairline)",
+          bgcolor: checkpoint.load_override ? "var(--risk-severe-bg)" : "var(--surface-pill)",
         }}
       >
         <Typography variant="caption" sx={{ display: "block", fontSize: "0.72rem" }}>
