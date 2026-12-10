@@ -1,0 +1,91 @@
+import hashlib
+import requests
+from django.conf import settings
+from django.core.cache import cache
+
+GEOCODE_URL = "https://geocoding-api.open-meteo.com/v1/search"
+
+US_STATES = {
+    "AL": "Alabama", "AK": "Alaska", "AZ": "Arizona", "AR": "Arkansas",
+    "CA": "California", "CO": "Colorado", "CT": "Connecticut", "DE": "Delaware",
+    "FL": "Florida", "GA": "Georgia", "HI": "Hawaii", "ID": "Idaho",
+    "IL": "Illinois", "IN": "Indiana", "IA": "Iowa", "KS": "Kansas",
+    "KY": "Kentucky", "LA": "Louisiana", "ME": "Maine", "MD": "Maryland",
+    "MA": "Massachusetts", "MI": "Michigan", "MN": "Minnesota", "MS": "Mississippi",
+    "MO": "Missouri", "MT": "Montana", "NE": "Nebraska", "NV": "Nevada",
+    "NH": "New Hampshire", "NJ": "New Jersey", "NM": "New Mexico", "NY": "New York",
+    "NC": "North Carolina", "ND": "North Dakota", "OH": "Ohio", "OK": "Oklahoma",
+    "OR": "Oregon", "PA": "Pennsylvania", "RI": "Rhode Island", "SC": "South Carolina",
+    "SD": "South Dakota", "TN": "Tennessee", "TX": "Texas", "UT": "Utah",
+    "VT": "Vermont", "VA": "Virginia", "WA": "Washington", "WV": "West Virginia",
+    "WI": "Wisconsin", "WY": "Wyoming", "DC": "District of Columbia",
+}
+
+
+class GeocodingError(Exception):
+    pass
+
+
+def _format_place(item: dict) -> dict:
+    parts = [item.get("name", "")]
+    if item.get("admin1"):
+        parts.append(item["admin1"])
+    if item.get("country_code"):
+        parts.append(item["country_code"])
+    return {
+        "name": ", ".join(p for p in parts if p),
+        "lat": float(item["latitude"]),
+        "lon": float(item["longitude"]),
+        "admin1": item.get("admin1", ""),
+        "country_code": item.get("country_code", ""),
+    }
+
+
+def _query_open_meteo(name: str, count: int) -> list[dict]:
+    resp = requests.get(
+        GEOCODE_URL,
+        params={"name": name, "count": count, "language": "en", "format": "json"},
+        timeout=settings.HTTP_TIMEOUT_SECONDS,
+    )
+    resp.raise_for_status()
+    return resp.json().get("results") or []
+
+
+def suggest_places(query: str, limit: int = 6) -> list[dict]:
+    cleaned = query.strip()
+    if len(cleaned) < 2:
+        return []
+    digest = hashlib.sha256(f"{cleaned.lower()}:{limit}".encode()).hexdigest()[:16]
+    cache_key = f"geo_{digest}"
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return cached
+
+    city_part = cleaned.split(",")[0].strip()
+    hint_part = cleaned.split(",")[1].strip() if "," in cleaned else ""
+    state_full = US_STATES.get(hint_part.upper(), hint_part).lower()
+
+    try:
+        raw = _query_open_meteo(cleaned, limit)
+        if not raw and city_part:
+            raw = _query_open_meteo(city_part, max(limit, 8))
+    except requests.RequestException as exc:
+        raise GeocodingError(f"Geocoding service unavailable: {exc}") from exc
+
+    formatted = [_format_place(r) for r in raw]
+    if state_full:
+        formatted.sort(
+            key=lambda p: (
+                0 if state_full in p["admin1"].lower() or state_full == p["country_code"].lower() else 1
+            )
+        )
+    results = formatted[:limit]
+    cache.set(cache_key, results, 600)
+    return results
+
+
+def geocode_place(query: str) -> dict:
+    matches = suggest_places(query, limit=5)
+    if not matches:
+        raise GeocodingError(f"Could not find location '{query}'.")
+    return matches[0]
