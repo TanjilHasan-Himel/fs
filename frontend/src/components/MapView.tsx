@@ -106,7 +106,9 @@ export function MapView(props: MapViewProps) {
       style: getBasemapStyle(props.basemap),
       center: [-96.5, 39.5],
       zoom: 3.7,
+      minZoom: 1.8,
       maxPitch: 75,
+      renderWorldCopies: false,
     });
 
     map.on("style.load", () => {
