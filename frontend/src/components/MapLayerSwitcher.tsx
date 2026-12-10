@@ -1,0 +1,62 @@
+import { Box, Stack, Typography } from "@mui/material";
+import LayersRoundedIcon from "@mui/icons-material/LayersRounded";
+import type { MapBasemap } from "../types/routing";
+
+interface MapLayerSwitcherProps {
+  basemap: MapBasemap;
+  onChangeBasemap: (next: MapBasemap) => void;
+}
+
+const MODES: { value: MapBasemap; label: string; bg: string }[] = [
+  { value: "liberty", label: "Map", bg: "linear-gradient(135deg, #e2e8f0 0%, #bfdbfe 55%, #bbf7d0 100%)" },
+  { value: "satellite", label: "Satellite", bg: "linear-gradient(135deg, #1e3a2f 0%, #2b4c3b 50%, #0f172a 100%)" },
+  { value: "dark", label: "Night", bg: "linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #334155 100%)" },
+];
+
+export function MapLayerSwitcher({ basemap, onChangeBasemap }: MapLayerSwitcherProps) {
+  const currentIdx = MODES.findIndex((m) => m.value === basemap);
+  const nextMode = MODES[(currentIdx + 1) % MODES.length];
+  const current = MODES[currentIdx] ?? MODES[0];
+
+  return (
+    <Box
+      component="button"
+      type="button"
+      onClick={() => onChangeBasemap(nextMode.value)}
+      aria-label={`Switch map style (current: ${current.label}, next: ${nextMode.label})`}
+      sx={{
+        position: "fixed",
+        left: "var(--space-4)",
+        bottom: { xs: "calc(45vh + 72px)", md: "20px" },
+        zIndex: "var(--z-panel)",
+        width: 62,
+        height: 62,
+        p: 0,
+        borderRadius: "12px",
+        border: "2px solid var(--surface-card)",
+        boxShadow: "var(--shadow-panel)",
+        background: nextMode.bg,
+        cursor: "pointer",
+        overflow: "hidden",
+        display: { xs: "none", sm: "flex" },
+        flexDirection: "column",
+        justifyContent: "flex-end",
+        transition: "transform 120ms ease",
+        "&:hover": { transform: "scale(1.04)" },
+      }}
+    >
+      <Stack
+        direction="row"
+        alignItems="center"
+        justifyContent="center"
+        spacing={0.4}
+        sx={{ width: "100%", py: 0.4, bgcolor: "rgba(15, 23, 42, 0.72)", color: "#ffffff" }}
+      >
+        <LayersRoundedIcon sx={{ fontSize: 12 }} />
+        <Typography sx={{ fontSize: "0.64rem", fontWeight: 700, lineHeight: 1 }}>
+          {nextMode.label}
+        </Typography>
+      </Stack>
+    </Box>
+  );
+}

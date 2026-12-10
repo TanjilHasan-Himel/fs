@@ -1,8 +1,6 @@
 import { useState } from "react";
 import { Alert, Box, IconButton, Skeleton, Stack, Tooltip, Typography } from "@mui/material";
-import ChevronLeftRoundedIcon from "@mui/icons-material/ChevronLeftRounded";
 import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
-import LocalShippingRoundedIcon from "@mui/icons-material/LocalShippingRounded";
 import type { AnalyzeResponse, IntervalMiles, ThemeMode } from "../types/routing";
 import type { TripPreset } from "../utils/presets";
 import { RouteCard } from "./RouteCard";
@@ -44,7 +42,7 @@ export function LeftCommandRail(props: LeftCommandRailProps) {
         className="floating-pill"
         sx={{ position: "fixed", top: "var(--space-4)", left: "var(--space-4)", zIndex: "var(--z-panel)", p: 0.5 }}
       >
-        <Tooltip title="Expand route panel">
+        <Tooltip title="Show routes">
           <IconButton onClick={() => setCollapsed(false)} size="small" aria-label="Expand rail">
             <ChevronRightRoundedIcon />
           </IconButton>
@@ -64,7 +62,7 @@ export function LeftCommandRail(props: LeftCommandRailProps) {
         bottom: { xs: "var(--space-2)", md: "auto" },
         left: { xs: "var(--space-2)", md: "var(--space-4)" },
         right: { xs: "var(--space-2)", md: "auto" },
-        width: { xs: "auto", md: 368 },
+        width: { xs: "auto", md: 352 },
         maxHeight: { xs: "45vh", md: "calc(100vh - 32px)" },
         zIndex: "var(--z-panel)",
         display: "flex",
@@ -83,92 +81,67 @@ export function LeftCommandRail(props: LeftCommandRailProps) {
           onWeightChange={props.onWeightChange}
         />
       ) : (
-        <Stack
-          direction="row"
-          alignItems="center"
-          justifyContent="space-between"
-          sx={{ px: 2, pt: 1.5, pb: 0.75 }}
-        >
-          <Stack direction="row" alignItems="center" spacing={1}>
-            <LocalShippingRoundedIcon sx={{ fontSize: 19, color: "var(--accent-primary)" }} />
-            <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-              Spotter Route
-            </Typography>
-          </Stack>
-          <Stack direction="row" spacing={0.5}>
-            {props.analysis && (
-              <Typography
-                variant="caption"
-                onClick={() => props.onSetEditingTrip(false)}
-                sx={{ cursor: "pointer", color: "var(--accent-primary)", fontWeight: 600, px: 1, py: 0.5 }}
-              >
-                Done
-              </Typography>
-            )}
-            <IconButton onClick={() => setCollapsed(true)} size="small" aria-label="Collapse rail">
-              <ChevronLeftRoundedIcon fontSize="small" />
-            </IconButton>
-          </Stack>
-        </Stack>
+        <Box sx={{ p: 1.75, borderBottom: props.analysis || props.loading ? "1px solid var(--border-hairline)" : "none" }}>
+          <TripForm
+            origin={props.origin}
+            destination={props.destination}
+            departureLocal={props.departureLocal}
+            loadWeightLb={props.loadWeightLb}
+            intervalMiles={props.intervalMiles}
+            loading={props.loading}
+            showPresets={!props.analysis}
+            hasRoutes={Boolean(props.analysis)}
+            onOriginChange={props.onOriginChange}
+            onDestinationChange={props.onDestinationChange}
+            onDepartureChange={props.onDepartureChange}
+            onWeightChange={props.onWeightChange}
+            onIntervalChange={props.onIntervalChange}
+            onSwap={props.onSwap}
+            onUseMyLocation={props.onUseMyLocation}
+            onCollapse={() => setCollapsed(true)}
+            onCancelEdit={() => props.onSetEditingTrip(false)}
+            onSubmit={props.onSubmit}
+            onSelectPreset={props.onSelectPreset}
+          />
+        </Box>
       )}
 
-      <Box className="rail-scroll" sx={{ px: 2, pb: 2, pt: showCompactHeader ? 1.5 : 1, overflowY: "auto", flex: 1 }}>
-        {!showCompactHeader && (
-          <Box mb={props.analysis || props.loading ? 1.75 : 0}>
-            <TripForm
-              origin={props.origin}
-              destination={props.destination}
-              departureLocal={props.departureLocal}
-              loadWeightLb={props.loadWeightLb}
-              intervalMiles={props.intervalMiles}
-              loading={props.loading}
-              showPresets={!props.analysis}
-              onOriginChange={props.onOriginChange}
-              onDestinationChange={props.onDestinationChange}
-              onDepartureChange={props.onDepartureChange}
-              onWeightChange={props.onWeightChange}
-              onIntervalChange={props.onIntervalChange}
-              onSwap={props.onSwap}
-              onUseMyLocation={props.onUseMyLocation}
-              onSubmit={props.onSubmit}
-              onSelectPreset={props.onSelectPreset}
-            />
-          </Box>
-        )}
+      {(props.loading || props.analysis) && (
+        <Box className="rail-scroll" sx={{ overflowY: "auto", flex: 1 }}>
+          {props.loading && (
+            <Stack spacing={1} sx={{ p: 2 }}>
+              {props.slowLoading && (
+                <Typography variant="caption" color="text.secondary" sx={{ textAlign: "center", fontWeight: 500 }}>
+                  Waking up routing engine...
+                </Typography>
+              )}
+              {[0, 1, 2].map((i) => (
+                <Skeleton key={i} variant="rounded" height={64} sx={{ borderRadius: 2 }} />
+              ))}
+            </Stack>
+          )}
 
-        {props.loading && (
-          <Stack spacing={1}>
-            {props.slowLoading && (
-              <Typography variant="caption" color="text.secondary" sx={{ textAlign: "center", fontWeight: 500 }}>
-                Waking up routing engine...
-              </Typography>
-            )}
-            {[0, 1, 2].map((i) => (
-              <Skeleton key={i} variant="rounded" height={76} sx={{ borderRadius: 2 }} />
-            ))}
-          </Stack>
-        )}
-
-        {!props.loading && props.analysis && (
-          <Stack spacing={1}>
-            {props.analysis.all_routes_hazardous && (
-              <Alert severity="error" sx={{ py: 0.4, fontSize: "0.74rem", borderRadius: 2 }}>
-                All 3 routes contain No Travel segments. Delay departure if possible.
-              </Alert>
-            )}
-            {props.analysis.routes.map((route) => (
-              <RouteCard
-                key={route.id}
-                route={route}
-                selected={route.id === props.selectedRouteId}
-                themeMode={props.themeMode}
-                onSelect={() => props.onSelectRoute(route.id)}
-                onHover={(h) => props.onHoverRoute(h ? route.id : null)}
-              />
-            ))}
-          </Stack>
-        )}
-      </Box>
+          {!props.loading && props.analysis && (
+            <Box>
+              {props.analysis.all_routes_hazardous && (
+                <Alert severity="error" sx={{ m: 1.5, py: 0.4, fontSize: "0.74rem", borderRadius: 2 }}>
+                  All 3 routes contain No Travel segments. Delay departure if possible.
+                </Alert>
+              )}
+              {props.analysis.routes.map((route) => (
+                <RouteCard
+                  key={route.id}
+                  route={route}
+                  selected={route.id === props.selectedRouteId}
+                  themeMode={props.themeMode}
+                  onSelect={() => props.onSelectRoute(route.id)}
+                  onHover={(h) => props.onHoverRoute(h ? route.id : null)}
+                />
+              ))}
+            </Box>
+          )}
+        </Box>
+      )}
     </Box>
   );
 }

@@ -1,5 +1,6 @@
 export type RiskLevel = "Low" | "Moderate" | "High" | "Severe" | "No Travel";
-export type ThemeMode = "dark" | "light";
+export type ThemeMode = "light" | "dark";
+export type MapBasemap = "liberty" | "satellite" | "dark";
 export type HeatmapMetric = "combined" | "wind" | "rain" | "snow";
 export type IntervalMiles = 10 | 25 | 50;
 

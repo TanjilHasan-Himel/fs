@@ -1,11 +1,26 @@
 import type maplibregl from "maplibre-gl";
 import { readCssToken } from "../theme/riskPalette";
-import type { RiskLevel, ThemeMode } from "../types/routing";
+import type { MapBasemap, RiskLevel } from "../types/routing";
 
-export function getBasemapStyleUrl(mode: ThemeMode): string {
-  return mode === "dark"
-    ? "https://tiles.openfreemap.org/styles/dark"
-    : "https://tiles.openfreemap.org/styles/liberty";
+const SATELLITE_STYLE: maplibregl.StyleSpecification = {
+  version: 8,
+  sources: {
+    esri: {
+      type: "raster",
+      tiles: [
+        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+      ],
+      tileSize: 256,
+      attribution: "Tiles © Esri — World Imagery",
+    },
+  },
+  layers: [{ id: "esri-satellite", type: "raster", source: "esri" }],
+};
+
+export function getBasemapStyle(basemap: MapBasemap): string | maplibregl.StyleSpecification {
+  if (basemap === "satellite") return SATELLITE_STYLE;
+  if (basemap === "dark") return "https://tiles.openfreemap.org/styles/dark";
+  return "https://tiles.openfreemap.org/styles/liberty";
 }
 
 export function ensureMapLayers(
@@ -13,43 +28,40 @@ export function ensureMapLayers(
   data: {
     routeLinesGeo: GeoJSON.FeatureCollection<GeoJSON.LineString>;
     checkpointsGeo: GeoJSON.FeatureCollection<GeoJSON.Point>;
-    heatmapGeo: GeoJSON.FeatureCollection<GeoJSON.Point>;
+    fieldImage: {
+      url: string;
+      coordinates: [[number, number], [number, number], [number, number], [number, number]];
+    } | null;
     palette: Record<RiskLevel, { color: string }>;
   }
 ): void {
-  const { routeLinesGeo, checkpointsGeo, heatmapGeo, palette } = data;
+  const { routeLinesGeo, checkpointsGeo, fieldImage } = data;
   const stroke = readCssToken("--map-marker-stroke", "#ffffff");
 
-  if (!map.getSource("weather-heatmap")) {
-    map.addSource("weather-heatmap", { type: "geojson", data: heatmapGeo });
-    map.addLayer({
-      id: "weather-heatmap-layer",
-      type: "heatmap",
-      source: "weather-heatmap",
-      paint: {
-        "heatmap-weight": ["get", "intensity"],
-        "heatmap-intensity": ["interpolate", ["linear"], ["zoom"], 3, 1.5, 8, 2.3],
-        "heatmap-radius": ["interpolate", ["linear"], ["zoom"], 3, 42, 6, 68, 9, 95],
-        "heatmap-opacity": 0.56,
-        "heatmap-color": [
-          "interpolate",
-          ["linear"],
-          ["heatmap-density"],
-          0,
-          "rgba(0,0,0,0)",
-          0.16,
-          "rgba(56, 189, 248, 0.42)",
-          0.36,
-          "rgba(16, 185, 129, 0.54)",
-          0.56,
-          palette.Moderate.color,
-          0.74,
-          palette.High.color,
-          0.88,
-          palette.Severe.color,
-          1.0,
-          palette["No Travel"].color,
+  if (!map.getSource("weather-field-image")) {
+    const fallbackImg =
+      fieldImage ?? {
+        url: "data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=",
+        coordinates: [[-105, 42], [-87, 42], [-87, 39], [-105, 39]] as [
+          [number, number],
+          [number, number],
+          [number, number],
+          [number, number],
         ],
+      };
+    map.addSource("weather-field-image", {
+      type: "image",
+      url: fallbackImg.url,
+      coordinates: fallbackImg.coordinates,
+    });
+    map.addLayer({
+      id: "weather-field-layer",
+      type: "raster",
+      source: "weather-field-image",
+      paint: {
+        "raster-opacity": fieldImage ? 0.65 : 0,
+        "raster-resampling": "linear",
+        "raster-fade-duration": 0,
       },
     });
   }
@@ -94,14 +106,14 @@ export function ensureMapLayers(
           3,
           ["case", ["get", "isHazard"], 4.5, 2.5],
           6,
-          ["case", ["get", "isHazard"], 6, 4],
+          ["case", ["get", "isHazard"], 6, 3.8],
           9,
-          ["case", ["get", "isHazard"], 8, 6],
+          ["case", ["get", "isHazard"], 8, 5.5],
         ],
         "circle-color": ["get", "color"],
         "circle-stroke-width": ["case", ["get", "isHazard"], 1.75, 1],
         "circle-stroke-color": stroke,
-        "circle-opacity": ["case", ["get", "isHazard"], 0.98, 0.88],
+        "circle-opacity": ["case", ["get", "isHazard"], 0.98, 0.85],
       },
     });
   }

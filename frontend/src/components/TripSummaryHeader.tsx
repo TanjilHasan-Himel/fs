@@ -1,4 +1,4 @@
-import { Box, Chip, IconButton, Stack, Tooltip, Typography } from "@mui/material";
+import { Box, IconButton, Stack, Tooltip, Typography } from "@mui/material";
 import ChevronLeftRoundedIcon from "@mui/icons-material/ChevronLeftRounded";
 import EditRoundedIcon from "@mui/icons-material/EditRounded";
 import type { IntervalMiles } from "../types/routing";
@@ -13,56 +13,61 @@ interface TripSummaryHeaderProps {
   onWeightChange: (val: number) => void;
 }
 
-const WEIGHT_CHIPS = [20000, 35000, 45000];
+const WEIGHT_TABS = [20000, 35000, 45000];
 
 export function TripSummaryHeader(props: TripSummaryHeaderProps) {
   return (
-    <Box sx={{ px: 2, py: 1.5, borderBottom: "1px solid var(--border-hairline)" }}>
-      <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
+    <Box sx={{ px: 2, pt: 1.5, pb: 1, borderBottom: "1px solid var(--border-hairline)" }}>
+      <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={0.5}>
         <Typography variant="subtitle2" noWrap sx={{ fontWeight: 700, flex: 1 }}>
           {props.origin} → {props.destination}
         </Typography>
-        <Stack direction="row" spacing={0.25}>
-          <Tooltip title="Edit trip parameters">
-            <IconButton size="small" onClick={props.onEdit} aria-label="Edit trip">
-              <EditRoundedIcon sx={{ fontSize: 17 }} />
-            </IconButton>
-          </Tooltip>
-          <Tooltip title="Collapse panel">
-            <IconButton size="small" onClick={props.onCollapse} aria-label="Collapse rail">
-              <ChevronLeftRoundedIcon fontSize="small" />
-            </IconButton>
-          </Tooltip>
-        </Stack>
+        <Tooltip title="Edit trip">
+          <IconButton size="small" onClick={props.onEdit} aria-label="Edit trip">
+            <EditRoundedIcon sx={{ fontSize: 16 }} />
+          </IconButton>
+        </Tooltip>
+        <Tooltip title="Hide panel">
+          <IconButton size="small" onClick={props.onCollapse} aria-label="Collapse rail">
+            <ChevronLeftRoundedIcon fontSize="small" />
+          </IconButton>
+        </Tooltip>
       </Stack>
 
-      <Stack direction="row" alignItems="center" spacing={0.75} mt={1} flexWrap="wrap">
-        {WEIGHT_CHIPS.map((w) => {
+      <Stack direction="row" alignItems="center" spacing={1.5} mt={0.75}>
+        {WEIGHT_TABS.map((w) => {
           const active = props.loadWeightLb === w;
           return (
-            <Chip
+            <Box
               key={w}
-              label={`${w / 1000}k lb`}
-              size="small"
+              component="button"
+              type="button"
               onClick={() => props.onWeightChange(w)}
               sx={{
-                height: 24,
-                bgcolor: active ? "var(--accent-primary)" : "var(--surface-pill)",
-                color: active ? "var(--accent-primary-contrast)" : "var(--text-primary)",
-                "&:hover": {
-                  bgcolor: active ? "var(--accent-primary-hover)" : "var(--surface-pill-hover)",
-                },
+                border: 0,
+                background: "transparent",
+                cursor: "pointer",
+                p: 0,
+                pb: 0.4,
+                fontSize: "0.74rem",
+                fontFamily: "var(--font-mono)",
+                fontWeight: active ? 700 : 500,
+                color: active ? "var(--accent-primary)" : "var(--text-secondary)",
+                borderBottom: active ? "2px solid var(--accent-primary)" : "2px solid transparent",
+                transition: "color 120ms ease, border-color 120ms ease",
+                "&:hover": { color: "var(--text-primary)" },
               }}
-            />
+            >
+              {w / 1000}k lb
+            </Box>
           );
         })}
         <Typography
           variant="caption"
           className="tabular-nums"
-          sx={{ ml: "auto", color: "var(--text-secondary)", fontWeight: 600 }}
+          sx={{ ml: "auto", color: "var(--text-muted)", fontSize: "0.7rem" }}
         >
-          {(Number.isFinite(props.loadWeightLb) ? props.loadWeightLb : 0).toLocaleString()} lb •{" "}
-          {props.intervalMiles} mi
+          {props.intervalMiles} mi step
         </Typography>
       </Stack>
     </Box>

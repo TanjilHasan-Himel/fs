@@ -3,8 +3,9 @@ import { Alert, CssBaseline, Snackbar, ThemeProvider } from "@mui/material";
 import { CheckpointInspector } from "./components/CheckpointInspector";
 import { ForecastSlider } from "./components/ForecastSlider";
 import { LeftCommandRail } from "./components/LeftCommandRail";
+import { MapLayerSwitcher } from "./components/MapLayerSwitcher";
 import { MapView } from "./components/MapView";
-import { RiskLegend } from "./components/RiskLegend";
+import { WeatherLayerRail } from "./components/WeatherLayerRail";
 import { useRouteAnalysis } from "./hooks/useRouteAnalysis";
 import { buildMuiTheme } from "./theme/muiTheme";
 import { interpolateTruckAtHour } from "./utils/mapGeometry";
@@ -27,6 +28,7 @@ export default function App() {
 
       <MapView
         themeMode={state.themeMode}
+        basemap={state.basemap}
         analysis={state.analysis}
         selectedRouteId={state.selectedRouteId}
         hoveredRouteId={state.hoveredRouteId}
@@ -39,7 +41,6 @@ export default function App() {
         onSelectCheckpoint={state.selectCheckpoint}
         onFitAll={state.triggerFitAll}
         onLocateMe={() => state.locateUser(false)}
-        onToggleTheme={state.toggleTheme}
       />
 
       <LeftCommandRail
@@ -68,18 +69,18 @@ export default function App() {
         onHoverRoute={state.setHoveredRouteId}
       />
 
-      <RiskLegend metric={state.heatmapMetric} />
+      <WeatherLayerRail metric={state.heatmapMetric} onMetricChange={state.setHeatmapMetric} />
+
+      <MapLayerSwitcher basemap={state.basemap} onChangeBasemap={state.changeBasemap} />
 
       {state.analysis && (
         <ForecastSlider
           baseTimeUtc={state.analysis.heatmap_grid.base_time_utc}
           hoursCount={state.analysis.heatmap_grid.hours_count}
           sliderHour={state.sliderHour}
-          metric={state.heatmapMetric}
           isPlaying={state.isPlaying}
           truckMileLabel={truckLabel}
           onSliderChange={state.setSliderHour}
-          onMetricChange={state.setHeatmapMetric}
           onTogglePlay={state.togglePlay}
         />
       )}

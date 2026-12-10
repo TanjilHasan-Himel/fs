@@ -1,20 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import maplibregl from "maplibre-gl";
 import { getRiskPalette } from "../theme/riskPalette";
-import type { AnalyzeResponse, HeatmapMetric, ThemeMode } from "../types/routing";
+import type { AnalyzeResponse, HeatmapMetric, MapBasemap, ThemeMode } from "../types/routing";
 import {
   buildCheckpointsGeoJson,
-  buildHeatmapGeoJson,
   buildSegmentedRouteGeoJson,
   interpolateTruckAtHour,
 } from "../utils/mapGeometry";
-import { ensureMapLayers, getBasemapStyleUrl } from "../utils/mapLayers";
+import { ensureMapLayers, getBasemapStyle } from "../utils/mapLayers";
 import { createRouteMarkers } from "../utils/mapMarkers";
+import { buildWeatherFieldImage } from "../utils/weatherFieldCanvas";
 import { MapControls } from "./MapControls";
 import { WeatherParticlesOverlay } from "./WeatherParticlesOverlay";
 
 interface MapViewProps {
   themeMode: ThemeMode;
+  basemap: MapBasemap;
   analysis: AnalyzeResponse | null;
   selectedRouteId: string | null;
   hoveredRouteId: string | null;
@@ -27,7 +28,6 @@ interface MapViewProps {
   onSelectCheckpoint: (routeId: string, index: number) => void;
   onFitAll: () => void;
   onLocateMe: () => void;
-  onToggleTheme: () => void;
 }
 
 export function MapView(props: MapViewProps) {
@@ -38,9 +38,9 @@ export function MapView(props: MapViewProps) {
   const truckMarkerRef = useRef<maplibregl.Marker | null>(null);
   const userMarkerRef = useRef<maplibregl.Marker | null>(null);
   const styleReadyRef = useRef(false);
-  const loadedThemeRef = useRef<ThemeMode>(props.themeMode);
-  const latestThemeRef = useRef<ThemeMode>(props.themeMode);
-  latestThemeRef.current = props.themeMode;
+  const loadedBasemapRef = useRef<MapBasemap>(props.basemap);
+  const latestBasemapRef = useRef<MapBasemap>(props.basemap);
+  latestBasemapRef.current = props.basemap;
   const [is3D, setIs3D] = useState(false);
 
   const callbacksRef = useRef({
@@ -70,19 +70,19 @@ export function MapView(props: MapViewProps) {
     [props.analysis, props.selectedRouteId, palette]
   );
 
-  const heatmapGeo = useMemo(
-    () => buildHeatmapGeoJson(props.analysis?.heatmap_grid, props.sliderHour, props.heatmapMetric, props.loadWeightLb),
+  const fieldImage = useMemo(
+    () => buildWeatherFieldImage(props.analysis?.heatmap_grid, props.sliderHour, props.heatmapMetric, props.loadWeightLb),
     [props.analysis?.heatmap_grid, props.sliderHour, props.heatmapMetric, props.loadWeightLb]
   );
 
-  const latestDataRef = useRef({ routeLinesGeo, checkpointsGeo, heatmapGeo, palette });
-  latestDataRef.current = { routeLinesGeo, checkpointsGeo, heatmapGeo, palette };
+  const latestDataRef = useRef({ routeLinesGeo, checkpointsGeo, fieldImage, palette });
+  latestDataRef.current = { routeLinesGeo, checkpointsGeo, fieldImage, palette };
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
     const map = new maplibregl.Map({
       container: containerRef.current,
-      style: getBasemapStyleUrl(props.themeMode),
+      style: getBasemapStyle(props.basemap),
       center: [-96.5, 39.5],
       zoom: 3.7,
       maxPitch: 75,
@@ -91,10 +91,10 @@ export function MapView(props: MapViewProps) {
     map.on("style.load", () => {
       styleReadyRef.current = true;
       ensureMapLayers(map, latestDataRef.current);
-      if (loadedThemeRef.current !== latestThemeRef.current) {
-        loadedThemeRef.current = latestThemeRef.current;
+      if (loadedBasemapRef.current !== latestBasemapRef.current) {
+        loadedBasemapRef.current = latestBasemapRef.current;
         styleReadyRef.current = false;
-        map.setStyle(getBasemapStyleUrl(latestThemeRef.current));
+        map.setStyle(getBasemapStyle(latestBasemapRef.current));
       }
     });
 
@@ -133,11 +133,11 @@ export function MapView(props: MapViewProps) {
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || loadedThemeRef.current === props.themeMode) return;
-    loadedThemeRef.current = props.themeMode;
+    if (!map || loadedBasemapRef.current === props.basemap) return;
+    loadedBasemapRef.current = props.basemap;
     styleReadyRef.current = false;
-    map.setStyle(getBasemapStyleUrl(props.themeMode));
-  }, [props.themeMode]);
+    map.setStyle(getBasemapStyle(props.basemap));
+  }, [props.basemap]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -154,8 +154,14 @@ export function MapView(props: MapViewProps) {
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !styleReadyRef.current) return;
-    (map.getSource("weather-heatmap") as maplibregl.GeoJSONSource | undefined)?.setData(heatmapGeo);
-  }, [heatmapGeo]);
+    const src = map.getSource("weather-field-image") as maplibregl.ImageSource | undefined;
+    if (src && fieldImage) {
+      src.updateImage(fieldImage);
+      map.setPaintProperty("weather-field-layer", "raster-opacity", 0.65);
+    } else if (map.getLayer("weather-field-layer")) {
+      map.setPaintProperty("weather-field-layer", "raster-opacity", 0);
+    }
+  }, [fieldImage]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -172,7 +178,6 @@ export function MapView(props: MapViewProps) {
     );
   }, [props.analysis, props.selectedRouteId, palette]);
 
-  // Animated Truck Position synced with 0-48h sliderHour
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !props.analysis) {
@@ -197,7 +202,6 @@ export function MapView(props: MapViewProps) {
       : `Truck • ${Math.round(truck.mileMarker)} mi`;
   }, [props.analysis, props.selectedRouteId, props.sliderHour]);
 
-  // Live GPS user location flyTo + pulsing dot
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !props.userCoord) return;
@@ -226,7 +230,7 @@ export function MapView(props: MapViewProps) {
     );
     const isDesktop = window.innerWidth >= 900;
     map.fitBounds(bounds, {
-      padding: isDesktop ? { top: 64, bottom: 100, left: 410, right: 80 } : { top: 40, bottom: 260, left: 24, right: 24 },
+      padding: isDesktop ? { top: 64, bottom: 100, left: 390, right: 90 } : { top: 40, bottom: 260, left: 24, right: 24 },
       duration: 600,
     });
   }, [props.fitVersion, props.selectedRouteId, props.analysis?.origin.lat, props.analysis?.destination.lat]);
@@ -250,7 +254,7 @@ export function MapView(props: MapViewProps) {
         metric={props.heatmapMetric}
       />
       <MapControls
-        themeMode={props.themeMode}
+        metric={props.heatmapMetric}
         is3D={is3D}
         hasRoutes={Boolean(props.analysis)}
         onZoomIn={() => mapRef.current?.zoomIn({ duration: 250 })}
@@ -258,7 +262,6 @@ export function MapView(props: MapViewProps) {
         onFitAll={props.onFitAll}
         onLocateMe={props.onLocateMe}
         onToggle3D={toggle3D}
-        onToggleTheme={props.onToggleTheme}
       />
     </>
   );

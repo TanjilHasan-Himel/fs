@@ -1,10 +1,8 @@
-import { Box, Chip, Stack, Typography } from "@mui/material";
-import VerifiedRoundedIcon from "@mui/icons-material/VerifiedRounded";
+import { Box, Stack, Typography } from "@mui/material";
 import WarningRoundedIcon from "@mui/icons-material/WarningRounded";
 import { RISK_LEVELS, getRiskPalette } from "../theme/riskPalette";
 import type { RouteOption, ThemeMode } from "../types/routing";
 import { formatDuration } from "../utils/recalculateRisk";
-import { RiskBadge } from "./RiskBadge";
 
 interface RouteCardProps {
   route: RouteOption;
@@ -24,6 +22,10 @@ export function RouteCard({
   const palette = getRiskPalette(themeMode);
   const { summary } = route;
   const totalMiles = route.distance_miles || 1;
+  const statusColor =
+    summary.max_risk_level === "Low"
+      ? "var(--risk-low)"
+      : palette[summary.max_risk_level].color;
 
   return (
     <Box
@@ -39,66 +41,50 @@ export function RouteCard({
         }
       }}
       sx={{
-        p: 1.35,
-        borderRadius: "var(--radius-md)",
+        px: 2,
+        py: 1.35,
         cursor: "pointer",
-        backgroundColor: selected ? "var(--surface-selected)" : "var(--surface-card)",
+        backgroundColor: selected ? "var(--surface-selected)" : "transparent",
         borderLeft: selected ? "4px solid var(--accent-primary)" : "4px solid transparent",
-        borderTop: "1px solid var(--border-hairline)",
-        borderRight: "1px solid var(--border-hairline)",
         borderBottom: "1px solid var(--border-hairline)",
-        transition: "background-color 140ms ease, border-color 140ms ease",
+        transition: "background-color 140ms ease",
         "&:hover": { backgroundColor: selected ? "var(--surface-selected)" : "var(--surface-hover)" },
       }}
     >
-      <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
-        <Stack direction="row" alignItems="center" spacing={0.75} minWidth={0}>
-          <Typography variant="subtitle2" className="tabular-nums" sx={{ fontWeight: 700 }}>
+      <Stack direction="row" justifyContent="space-between" alignItems="baseline" spacing={1}>
+        <Stack direction="row" alignItems="baseline" spacing={0.75} minWidth={0}>
+          <Typography variant="subtitle2" className="tabular-nums" sx={{ fontWeight: 700, fontSize: "0.95rem" }}>
             {formatDuration(route.duration_seconds)}
           </Typography>
-          <Typography variant="caption" noWrap sx={{ color: "var(--text-secondary)", fontWeight: 600 }}>
-            • {route.name}
+          <Typography variant="caption" className="tabular-nums" sx={{ color: "var(--text-secondary)", fontWeight: 600 }}>
+            {route.distance_miles.toFixed(0)} mi
           </Typography>
-          {route.is_recommended && (
-            <Chip
-              size="small"
-              icon={<VerifiedRoundedIcon sx={{ fontSize: "13px !important" }} />}
-              label={summary.has_no_travel ? "Safest" : "Best"}
-              sx={{
-                height: 20,
-                fontSize: "0.66rem",
-                bgcolor: summary.has_no_travel ? "var(--risk-high-bg)" : "var(--accent-soft)",
-                color: summary.has_no_travel ? "var(--risk-high)" : "var(--accent-primary)",
-              }}
-            />
-          )}
+          <Typography variant="caption" noWrap sx={{ color: "var(--text-muted)" }}>
+            · {route.name}
+          </Typography>
         </Stack>
-        <RiskBadge level={summary.max_risk_level} themeMode={themeMode} compact />
+
+        <Stack direction="row" alignItems="center" spacing={0.5} flexShrink={0}>
+          <Box sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: statusColor }} />
+          <Typography variant="caption" sx={{ fontWeight: 700, fontSize: "0.7rem", color: statusColor }}>
+            {route.is_recommended && !summary.has_no_travel ? "Best" : summary.max_risk_level}
+          </Typography>
+        </Stack>
       </Stack>
 
       <Typography
         variant="caption"
         className="tabular-nums"
-        sx={{ display: "block", mt: 0.4, color: "var(--text-secondary)", fontSize: "0.72rem" }}
+        sx={{ display: "block", mt: 0.25, color: "var(--text-secondary)", fontSize: "0.72rem" }}
       >
-        {route.distance_miles.toFixed(0)} mi • {route.recommendation_reason}
+        {route.recommendation_reason}
       </Typography>
 
       {summary.has_no_travel && (
-        <Stack
-          direction="row"
-          spacing={0.75}
-          alignItems="flex-start"
-          sx={{
-            mt: 0.85,
-            p: 0.75,
-            borderRadius: "var(--radius-sm)",
-            bgcolor: "var(--risk-no-travel-bg)",
-          }}
-        >
-          <WarningRoundedIcon sx={{ fontSize: 15, color: "var(--risk-no-travel)", mt: 0.1 }} />
-          <Typography variant="caption" sx={{ color: "var(--text-primary)", fontSize: "0.7rem" }}>
-            <strong>NO TRAVEL:</strong> {summary.no_travel_reasons[0] || "Hazardous weather threshold exceeded"}
+        <Stack direction="row" spacing={0.6} alignItems="center" sx={{ mt: 0.6 }}>
+          <WarningRoundedIcon sx={{ fontSize: 14, color: "var(--risk-no-travel)" }} />
+          <Typography variant="caption" sx={{ color: "var(--risk-no-travel)", fontSize: "0.7rem", fontWeight: 600 }}>
+            {summary.no_travel_reasons[0] || "No Travel threshold exceeded"}
           </Typography>
         </Stack>
       )}
@@ -106,10 +92,10 @@ export function RouteCard({
       <Box
         sx={{
           display: "flex",
-          height: 5,
+          height: 3,
           borderRadius: "var(--radius-pill)",
           overflow: "hidden",
-          mt: 1,
+          mt: 0.9,
           bgcolor: "var(--surface-pill)",
         }}
       >

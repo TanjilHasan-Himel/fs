@@ -5,6 +5,7 @@ import type {
   Checkpoint,
   HeatmapMetric,
   IntervalMiles,
+  MapBasemap,
   ThemeMode,
 } from "../types/routing";
 import type { TripPreset } from "../utils/presets";
@@ -25,7 +26,8 @@ if (typeof document !== "undefined") {
 }
 
 export function useRouteAnalysis() {
-  const [themeMode, setThemeMode] = useState<ThemeMode>("light");
+  const [basemap, setBasemap] = useState<MapBasemap>("liberty");
+  const themeMode: ThemeMode = basemap === "dark" ? "dark" : "light";
   const [origin, setOrigin] = useState("Denver, CO");
   const [destination, setDestination] = useState("Chicago, IL");
   const [departureLocal, setDepartureLocal] = useState(defaultDepartureLocal);
@@ -60,12 +62,10 @@ export function useRouteAnalysis() {
     return () => window.clearTimeout(timer);
   }, [loading]);
 
-  const toggleTheme = useCallback(() => {
-    setThemeMode((prev) => {
-      const next: ThemeMode = prev === "light" ? "dark" : "light";
-      document.documentElement.setAttribute("data-theme", next);
-      return next;
-    });
+  const changeBasemap = useCallback((next: MapBasemap) => {
+    const nextTheme: ThemeMode = next === "dark" ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", nextTheme);
+    setBasemap(next);
   }, []);
 
   useEffect(() => {
@@ -186,7 +186,8 @@ export function useRouteAnalysis() {
 
   return {
     themeMode,
-    toggleTheme,
+    basemap,
+    changeBasemap,
     origin,
     setOrigin,
     destination,

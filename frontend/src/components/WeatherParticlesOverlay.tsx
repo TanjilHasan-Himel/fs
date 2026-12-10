@@ -26,24 +26,8 @@ interface ProjectedSample {
   snow: number;
 }
 
-function windColor(mph: number): string {
-  if (mph >= 55) return "rgba(185, 28, 28, 0.9)";
-  if (mph >= 45) return "rgba(234, 67, 53, 0.85)";
-  if (mph >= 35) return "rgba(249, 115, 22, 0.82)";
-  if (mph >= 25) return "rgba(245, 158, 11, 0.8)";
-  if (mph >= 12) return "rgba(14, 165, 233, 0.72)";
-  return "rgba(56, 189, 248, 0.55)";
-}
-
 function sampleFieldAt(x: number, y: number, pts: ProjectedSample[]) {
-  let wSum = 0;
-  let vx = 0;
-  let vy = 0;
-  let wind = 0;
-  let rain = 0;
-  let snow = 0;
-  let minDistSq = Infinity;
-
+  let wSum = 0, vx = 0, vy = 0, wind = 0, rain = 0, snow = 0, minDistSq = Infinity;
   for (const p of pts) {
     const dx = x - p.x;
     const dy = y - p.y;
@@ -57,8 +41,7 @@ function sampleFieldAt(x: number, y: number, pts: ProjectedSample[]) {
     rain += p.rain * w;
     snow += p.snow * w;
   }
-
-  if (wSum === 0 || minDistSq > 190 * 190) return null;
+  if (wSum === 0 || minDistSq > 195 * 195) return null;
   return { vx: vx / wSum, vy: vy / wSum, wind: wind / wSum, rain: rain / wSum, snow: snow / wSum };
 }
 
@@ -86,16 +69,14 @@ export function WeatherParticlesOverlay({
     };
     resize();
 
-    const particles: Particle[] = Array.from({ length: 240 }, () => ({
+    const particles: Particle[] = Array.from({ length: 280 }, () => ({
       x: Math.random() * window.innerWidth,
       y: Math.random() * window.innerHeight,
-      age: Math.floor(Math.random() * 65),
-      maxAge: 45 + Math.floor(Math.random() * 45),
+      age: Math.floor(Math.random() * 60),
+      maxAge: 42 + Math.floor(Math.random() * 44),
     }));
 
-    const clearOnMove = () => {
-      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
-    };
+    const clearOnMove = () => ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
     window.addEventListener("resize", resize);
     map.on("movestart", clearOnMove);
 
@@ -116,9 +97,8 @@ export function WeatherParticlesOverlay({
         const px = map.project([pt.lon, pt.lat]);
         const spd = pt.wind[hIdx] ?? 0;
         const fromDeg = pt.wind_dir?.[hIdx] ?? 270;
-        // Meteorological wind_direction is "from", so flow vector points +180 deg
         const flowRad = (((fromDeg + 180) % 360) * Math.PI) / 180;
-        const vel = Math.max(0.7, Math.min(4.2, spd * 0.085));
+        const vel = Math.max(0.8, Math.min(4.6, spd * 0.095));
         return {
           x: px.x,
           y: px.y,
@@ -137,11 +117,10 @@ export function WeatherParticlesOverlay({
         if (p.y < minY) minY = p.y;
         if (p.y > maxY) maxY = p.y;
       }
-      const pad = 120;
-      minX = Math.max(0, minX - pad);
-      maxX = Math.min(w, maxX + pad);
-      minY = Math.max(0, minY - pad);
-      maxY = Math.min(h, maxY + pad);
+      minX = Math.max(0, minX - 110);
+      maxX = Math.min(w, maxX + 110);
+      minY = Math.max(0, minY - 110);
+      maxY = Math.min(h, maxY + 110);
 
       ctx.globalCompositeOperation = "destination-out";
       ctx.fillStyle = "rgba(0, 0, 0, 0.14)";
@@ -167,33 +146,47 @@ export function WeatherParticlesOverlay({
 
         if (m === "wind" || m === "combined") {
           ctx.beginPath();
-          ctx.strokeStyle = windColor(sample.wind);
-          ctx.lineWidth = sample.wind >= 35 ? 2.2 : 1.5;
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+          ctx.lineWidth = sample.wind >= 35 ? 2.1 : 1.4;
           ctx.moveTo(pt.x, pt.y);
           ctx.lineTo(nx, ny);
           ctx.stroke();
         }
 
-        if ((m === "rain" && sample.rain >= 0.01) || (m === "combined" && sample.rain >= 0.1)) {
-          const rx = pt.x + 1.5;
-          const ry = pt.y + 8 + Math.min(10, sample.rain * 12);
+        if ((m === "rain" && sample.rain >= 0.01) || (m === "combined" && sample.rain >= 0.08)) {
           ctx.beginPath();
-          ctx.strokeStyle = "rgba(2, 132, 199, 0.78)";
+          ctx.strokeStyle = "rgba(224, 242, 254, 0.9)";
           ctx.lineWidth = 1.6;
           ctx.moveTo(pt.x, pt.y);
-          ctx.lineTo(rx, ry);
+          ctx.lineTo(pt.x + 2, pt.y + 9 + Math.min(10, sample.rain * 12));
           ctx.stroke();
         }
 
-        if ((m === "snow" && sample.snow >= 0.01) || (m === "combined" && sample.snow >= 0.2)) {
+        if ((m === "snow" && sample.snow >= 0.01) || (m === "combined" && sample.snow >= 0.15)) {
           ctx.beginPath();
-          ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+          ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
           ctx.arc(pt.x, pt.y, 2.2, 0, Math.PI * 2);
           ctx.fill();
         }
 
         pt.x = nx;
         pt.y = ny;
+      }
+
+      // Windy-style compact speed readouts at sparse grid points in Wind mode
+      if (m === "wind") {
+        ctx.font = "700 10px Inter, sans-serif";
+        ctx.textAlign = "center";
+        for (let i = 0; i < projected.length; i += 4) {
+          const p = projected[i];
+          if (p.x < 40 || p.x > w - 40 || p.y < 40 || p.y > h - 40) continue;
+          ctx.fillStyle = "rgba(15, 23, 42, 0.65)";
+          ctx.beginPath();
+          ctx.roundRect(p.x - 13, p.y - 8, 26, 16, 8);
+          ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          ctx.fillText(`${Math.round(p.wind)}`, p.x, p.y + 3.5);
+        }
       }
 
       rafId = requestAnimationFrame(tick);
@@ -210,14 +203,7 @@ export function WeatherParticlesOverlay({
   return (
     <canvas
       ref={canvasRef}
-      style={{
-        position: "fixed",
-        inset: 0,
-        width: "100vw",
-        height: "100vh",
-        pointerEvents: "none",
-        zIndex: 4,
-      }}
+      style={{ position: "fixed", inset: 0, width: "100vw", height: "100vh", pointerEvents: "none", zIndex: 4 }}
     />
   );
 }
