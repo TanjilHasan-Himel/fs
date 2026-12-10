@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { classifyCheckpointClient, recalculateAnalysisForWeight } from "./recalculateRisk";
-import { buildHeatmapGeoJson, buildSegmentedRouteGeoJson } from "./mapGeometry";
+import { buildCheckpointsGeoJson, buildHeatmapGeoJson, buildSegmentedRouteGeoJson } from "./mapGeometry";
 import { computeContinuousRiskScore, sampleHeatmapColor } from "./weatherFieldCanvas";
 import type { AnalyzeResponse } from "../types/routing";
 
@@ -215,6 +215,9 @@ describe("recalculateAnalysisForWeight & mapGeometry", () => {
     };
     const lines = buildSegmentedRouteGeoJson(heavy.routes, "route-2", null, palette);
     expect(lines.features).toHaveLength(1);
+    const cps = buildCheckpointsGeoJson(heavy.routes, "route-2", palette);
+    expect(cps.features).toHaveLength(3);
+    expect(cps.features[cps.features.length - 1].properties?.routeId).toBe("route-2");
     const heat = buildHeatmapGeoJson(heavy.heatmap_grid, 1, "combined", 35000);
     expect(heat.features[0].properties?.intensity).toBe(1);
   });

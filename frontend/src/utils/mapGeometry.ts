@@ -110,26 +110,43 @@ export function buildCheckpointsGeoJson(
   selectedRouteId: string | null,
   palette: Record<RiskLevel, { color: string }>
 ): GeoJSON.FeatureCollection<GeoJSON.Point> {
-  const activeRoute = routes.find((r) => r.id === selectedRouteId) ?? routes[0];
-  if (!activeRoute) return { type: "FeatureCollection", features: [] };
+  if (routes.length === 0) return { type: "FeatureCollection", features: [] };
 
+  const activeId = selectedRouteId ?? routes[0].id;
   const lowRoute = readCssToken("--route-low", "#1a73e8");
-  const features: GeoJSON.Feature<GeoJSON.Point>[] = activeRoute.checkpoints.map((cp) => ({
-    type: "Feature",
-    properties: {
-      routeId: activeRoute.id,
-      routeName: activeRoute.name,
-      index: cp.index,
-      color: cp.risk_level === "Low" ? lowRoute : palette[cp.risk_level].color,
-      riskLevel: cp.risk_level,
-      isHazard: cp.risk_level === "High" || cp.risk_level === "Severe" || cp.risk_level === "No Travel",
-      mileMarker: cp.mile_marker,
-      etaUtc: cp.eta_utc,
-      windMph: cp.wind_mph,
-    },
-    geometry: { type: "Point", coordinates: [cp.lon, cp.lat] },
-  }));
+  const altFill = readCssToken("--route-unselected", "#aecbfa");
+  const features: GeoJSON.Feature<GeoJSON.Point>[] = [];
 
+  for (const route of routes) {
+    const isSelected = route.id === activeId;
+    for (const cp of route.checkpoints) {
+      const color =
+        cp.risk_level === "Low"
+          ? isSelected
+            ? lowRoute
+            : altFill
+          : palette[cp.risk_level].color;
+      features.push({
+        type: "Feature",
+        properties: {
+          routeId: route.id,
+          routeName: route.name,
+          index: cp.index,
+          color,
+          riskLevel: cp.risk_level,
+          isHazard:
+            cp.risk_level === "High" || cp.risk_level === "Severe" || cp.risk_level === "No Travel",
+          isSelected,
+          mileMarker: cp.mile_marker,
+          etaUtc: cp.eta_utc,
+          windMph: cp.wind_mph,
+        },
+        geometry: { type: "Point", coordinates: [cp.lon, cp.lat] },
+      });
+    }
+  }
+
+  features.sort((a, b) => Number(a.properties?.isSelected) - Number(b.properties?.isSelected));
   return { type: "FeatureCollection", features };
 }
 

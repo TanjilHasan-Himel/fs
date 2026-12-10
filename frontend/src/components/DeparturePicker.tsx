@@ -26,7 +26,7 @@ export function DeparturePicker({ valueLocal, onChange, onClose }: DeparturePick
   today.setHours(0, 0, 0, 0);
   const minDay = new Date(today);
   const maxDay = new Date(today);
-  maxDay.setDate(today.getDate() + 14);
+  maxDay.setDate(today.getDate() + 12);
 
   const [viewMonth, setViewMonth] = useState(
     () => new Date(safeDate.getFullYear(), safeDate.getMonth(), 1)
@@ -171,7 +171,7 @@ export function DeparturePicker({ valueLocal, onChange, onClose }: DeparturePick
           return inForecast ? (
             btn
           ) : (
-            <Tooltip key={key} title="Live hourly forecast available up to 14 days ahead" arrow>
+            <Tooltip key={key} title="Live hourly forecast available up to 12 days ahead" arrow>
               <span>{btn}</span>
             </Tooltip>
           );
@@ -214,7 +214,7 @@ export function DeparturePicker({ valueLocal, onChange, onClose }: DeparturePick
 
       <Stack direction="row" justifyContent="space-between" alignItems="center">
         <Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.66rem" }}>
-          Live Open-Meteo forecast: 14 days
+          Live Open-Meteo forecast: 12 days
         </Typography>
         {onClose && (
           <Box

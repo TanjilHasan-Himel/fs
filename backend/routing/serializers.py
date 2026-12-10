@@ -33,8 +33,9 @@ class AnalyzeRoutesSerializer(serializers.Serializer):
     def validate_departure_time(self, value):
         dt = value if value.tzinfo else value.replace(tzinfo=timezone.utc)
         now = timezone.now()
-        if dt < now - timedelta(hours=24) or dt > now + timedelta(days=14):
+        # Keep 12-day cap so 24h+ trips and 48h heatmap stay inside Open-Meteo's 16-day horizon.
+        if dt < now - timedelta(hours=24) or dt > now + timedelta(days=12):
             raise serializers.ValidationError(
-                "Departure time must be within the 14-day live forecast window."
+                "Departure time must be within the 12-day live forecast window."
             )
         return dt
