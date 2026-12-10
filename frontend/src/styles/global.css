@@ -15,6 +15,7 @@ body,
   padding: 0;
   width: 100%;
   height: 100%;
+  height: 100dvh;
   overflow: hidden;
   background-color: var(--bg-canvas);
   color: var(--text-primary);
@@ -81,8 +82,14 @@ input[type="datetime-local"] {
 }
 
 .maplibregl-ctrl-bottom-right {
-  margin-right: var(--space-3);
-  margin-bottom: var(--space-2);
+  margin-right: var(--space-4);
+  margin-bottom: 2px;
+}
+
+@media (max-width: 899px) {
+  .maplibregl-ctrl-bottom-right {
+    display: none;
+  }
 }
 
 .maplibregl-ctrl-attrib {
@@ -159,4 +166,31 @@ input[type="datetime-local"] {
   border: 2px solid var(--surface-card);
   white-space: nowrap;
   pointer-events: none;
+}
+
+.map-probe-pill {
+  position: fixed;
+  top: 16px;
+  left: calc(50% + 76px);
+  transform: translateX(-50%);
+  z-index: 25;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (max-width: 899px) {
+  .map-probe-pill {
+    top: 94px;
+    left: 12px;
+    right: 56px;
+    transform: none;
+    padding: 6px 10px;
+  }
 }

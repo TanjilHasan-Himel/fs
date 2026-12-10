@@ -1,4 +1,4 @@
-import { Box, IconButton, Stack, Tooltip } from "@mui/material";
+import { Box, IconButton, Tooltip } from "@mui/material";
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import FitScreenRoundedIcon from "@mui/icons-material/FitScreenRounded";
 import MyLocationRoundedIcon from "@mui/icons-material/MyLocationRounded";
@@ -28,17 +28,23 @@ const iconBtnSx = {
 
 export function MapControls(props: MapControlsProps) {
   return (
-    <Stack
-      spacing={0.85}
-      alignItems="flex-end"
-      sx={{
-        position: "fixed",
-        right: "var(--space-4)",
-        bottom: { xs: "calc(45vh + 76px)", md: "26px" },
-        zIndex: "var(--z-panel)",
-      }}
-    >
-      <Box className="floating-pill" sx={{ display: "inline-flex", alignItems: "center", px: 0.75, py: 0.35, gap: 0.25 }}>
+    <>
+      <Box
+        className="floating-pill"
+        sx={{
+          position: "fixed",
+          top: { xs: "12px", md: "auto" },
+          left: { xs: "62px", md: "auto" },
+          right: { xs: "auto", md: "var(--space-4)" },
+          bottom: { xs: "auto", md: "82px" },
+          zIndex: "var(--z-panel)",
+          display: "inline-flex",
+          alignItems: "center",
+          px: { xs: 0.5, md: 0.75 },
+          py: 0.35,
+          gap: { xs: 0.1, md: 0.25 },
+        }}
+      >
         <Tooltip title="Zoom out">
           <IconButton sx={iconBtnSx} onClick={props.onZoomOut} aria-label="Zoom out">
             <RemoveRoundedIcon sx={{ fontSize: 17 }} />
@@ -77,7 +83,18 @@ export function MapControls(props: MapControlsProps) {
         )}
       </Box>
 
-      <RiskLegend metric={props.metric} />
-    </Stack>
+      <Box
+        sx={{
+          position: "fixed",
+          top: { xs: "54px", md: "auto" },
+          left: { xs: "12px", md: "auto" },
+          right: { xs: "auto", md: "var(--space-4)" },
+          bottom: { xs: "auto", md: "30px" },
+          zIndex: "var(--z-panel)",
+        }}
+      >
+        <RiskLegend metric={props.metric} />
+      </Box>
+    </>
   );
 }

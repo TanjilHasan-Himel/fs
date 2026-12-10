@@ -66,14 +66,15 @@ export function ForecastSlider({
       className="floating-pill"
       sx={{
         position: "fixed",
-        bottom: { xs: "calc(45vh + 12px)", md: "20px" },
-        left: { xs: "50%", md: "calc(50% + 75px)" },
-        transform: "translateX(-50%)",
-        width: { xs: "calc(100vw - 16px)", md: "min(560px, calc(100vw - 680px))" },
-        borderRadius: { xs: "20px", md: "var(--radius-pill)" },
+        bottom: { xs: "calc(46dvh + 10px)", md: "20px" },
+        left: { xs: "8px", md: "calc(50% + 76px)" },
+        right: { xs: "8px", md: "auto" },
+        transform: { xs: "none", md: "translateX(-50%)" },
+        width: { xs: "auto", md: "min(560px, calc(100vw - 660px))" },
+        borderRadius: { xs: "18px", md: "var(--radius-pill)" },
         zIndex: "var(--z-panel)",
-        px: 2,
-        py: 1,
+        px: { xs: 1.5, md: 2 },
+        py: { xs: 0.75, md: 1 },
       }}
     >
       <Stack direction="row" alignItems="center" spacing={1.5}>

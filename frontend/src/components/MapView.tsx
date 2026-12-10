@@ -303,7 +303,7 @@ export function MapView(props: MapViewProps) {
     );
     const isDesktop = window.innerWidth >= 900;
     map.fitBounds(bounds, {
-      padding: isDesktop ? { top: 64, bottom: 100, left: 390, right: 90 } : { top: 40, bottom: 260, left: 24, right: 24 },
+      padding: isDesktop ? { top: 64, bottom: 104, left: 396, right: 86 } : { top: 96, bottom: 330, left: 20, right: 56 },
       duration: 600,
     });
   }, [props.fitVersion, props.selectedRouteId, props.analysis?.origin.lat, props.analysis?.destination.lat]);
@@ -318,7 +318,7 @@ export function MapView(props: MapViewProps) {
     <>
       <div
         ref={containerRef}
-        style={{ position: "fixed", inset: 0, width: "100vw", height: "100vh" }}
+        style={{ position: "fixed", inset: 0, width: "100vw", height: "100dvh" }}
       />
       {!mapReady && (
         <div
@@ -341,23 +341,9 @@ export function MapView(props: MapViewProps) {
       />
       {mapProbe && (
         <div
-          className="floating-pill tabular-nums"
+          className="floating-pill tabular-nums map-probe-pill"
           onClick={() => setMapProbe(null)}
           title="Click to dismiss"
-          style={{
-            position: "fixed",
-            top: 16,
-            left: "50%",
-            transform: "translateX(-50%)",
-            zIndex: 25,
-            padding: "6px 14px",
-            fontSize: "12px",
-            fontWeight: 600,
-            cursor: "pointer",
-            display: "flex",
-            gap: "10px",
-            alignItems: "center",
-          }}
         >
           <span>({mapProbe.lat}, {mapProbe.lon})</span>
           <span>• {mapProbe.windMph} mph ({mapProbe.windDirDeg}°)</span>

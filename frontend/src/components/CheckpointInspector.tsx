@@ -30,10 +30,12 @@ export function CheckpointInspector({
       className="floating-card"
       sx={{
         position: "fixed",
-        right: 68,
-        top: { xs: 68, md: "auto" },
-        bottom: { xs: "auto", md: 96 },
-        width: 292,
+        left: { xs: 12, md: "auto" },
+        right: { xs: 56, md: 68 },
+        top: { xs: 94, md: "auto" },
+        bottom: { xs: "auto", md: 100 },
+        width: { xs: "auto", md: 292 },
+        maxWidth: { xs: 340, md: 292 },
         zIndex: "var(--z-overlay)",
         p: 2,
       }}

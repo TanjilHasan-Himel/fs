@@ -43,9 +43,9 @@ export function RiskLegend({ metric }: RiskLegendProps) {
     <Box
       className="floating-pill"
       sx={{
-        px: 1.5,
-        py: 0.55,
-        minWidth: 224,
+        px: { xs: 1.15, md: 1.5 },
+        py: { xs: 0.4, md: 0.55 },
+        minWidth: { xs: 192, md: 224 },
       }}
     >
       <Stack direction="row" alignItems="center" spacing={1}>

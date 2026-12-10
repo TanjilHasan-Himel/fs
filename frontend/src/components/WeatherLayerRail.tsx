@@ -23,8 +23,8 @@ export function WeatherLayerRail({ metric, onMetricChange }: WeatherLayerRailPro
       spacing={1}
       sx={{
         position: "fixed",
-        top: "var(--space-4)",
-        right: "var(--space-4)",
+        top: { xs: "12px", md: "var(--space-4)" },
+        right: { xs: "12px", md: "var(--space-4)" },
         zIndex: "var(--z-panel)",
       }}
     >

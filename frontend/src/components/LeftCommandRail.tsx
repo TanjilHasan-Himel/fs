@@ -41,7 +41,15 @@ export function LeftCommandRail(props: LeftCommandRailProps) {
     return (
       <Box
         className="floating-pill"
-        sx={{ position: "fixed", top: "var(--space-4)", left: "var(--space-4)", zIndex: "var(--z-panel)", p: 0.5 }}
+        sx={{
+          position: "fixed",
+          top: { xs: "auto", md: "var(--space-4)" },
+          bottom: { xs: "12px", md: "auto" },
+          left: { xs: "12px", md: "var(--space-4)" },
+          zIndex: "var(--z-panel)",
+          px: 0.75,
+          py: 0.5,
+        }}
       >
         <Tooltip title="Show routes">
           <IconButton onClick={() => setCollapsed(false)} size="small" aria-label="Expand rail">
@@ -63,8 +71,8 @@ export function LeftCommandRail(props: LeftCommandRailProps) {
         bottom: { xs: "var(--space-2)", md: "auto" },
         left: { xs: "var(--space-2)", md: "var(--space-4)" },
         right: { xs: "var(--space-2)", md: "auto" },
-        width: { xs: "auto", md: 384 },
-        maxHeight: { xs: "45vh", md: "calc(100vh - 32px)" },
+        width: { xs: "auto", md: 376 },
+        maxHeight: { xs: "46dvh", md: "calc(100dvh - 104px)" },
         zIndex: "var(--z-panel)",
         display: "flex",
         flexDirection: "column",
@@ -82,7 +90,15 @@ export function LeftCommandRail(props: LeftCommandRailProps) {
           onWeightChange={props.onWeightChange}
         />
       ) : (
-        <Box sx={{ p: 2.25, borderBottom: props.analysis || props.loading ? "1px solid var(--border-hairline)" : "none" }}>
+        <Box
+          className="rail-scroll"
+          sx={{
+            p: { xs: 1.75, md: 2.25 },
+            borderBottom: props.analysis || props.loading ? "1px solid var(--border-hairline)" : "none",
+            overflowY: props.analysis ? "visible" : "auto",
+            maxHeight: props.analysis ? "none" : "100%",
+          }}
+        >
           <TripForm
             origin={props.origin}
             destination={props.destination}
