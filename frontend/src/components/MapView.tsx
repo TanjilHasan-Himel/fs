@@ -9,7 +9,8 @@ import {
 } from "../utils/mapGeometry";
 import { ensureMapLayers, getBasemapStyle } from "../utils/mapLayers";
 import { createRouteMarkers } from "../utils/mapMarkers";
-import { buildWeatherFieldImage } from "../utils/weatherFieldCanvas";
+import { buildWeatherFieldImage, probeGridWeatherAt } from "../utils/weatherFieldCanvas";
+import { classifyCheckpointClient } from "../utils/recalculateRisk";
 import { MapControls } from "./MapControls";
 import { WeatherParticlesOverlay } from "./WeatherParticlesOverlay";
 
@@ -42,6 +43,25 @@ export function MapView(props: MapViewProps) {
   const latestBasemapRef = useRef<MapBasemap>(props.basemap);
   latestBasemapRef.current = props.basemap;
   const [is3D, setIs3D] = useState(false);
+  const [mapProbe, setMapProbe] = useState<{
+    lat: number;
+    lon: number;
+    windMph: number;
+    windDirDeg: number;
+    rainInHr: number;
+    snowInHr: number;
+    riskLevel: string;
+  } | null>(null);
+  const probeRef = useRef({
+    grid: props.analysis?.heatmap_grid,
+    hour: props.sliderHour,
+    weight: props.loadWeightLb,
+  });
+  probeRef.current = {
+    grid: props.analysis?.heatmap_grid,
+    hour: props.sliderHour,
+    weight: props.loadWeightLb,
+  };
 
   const callbacksRef = useRef({
     onSelectRoute: props.onSelectRoute,
@@ -108,6 +128,35 @@ export function MapView(props: MapViewProps) {
     map.on("click", "route-segments-layer", (e) => {
       const feat = e.features?.[0];
       if (feat?.properties?.routeId) callbacksRef.current.onSelectRoute(String(feat.properties.routeId));
+    });
+
+    map.on("click", (e) => {
+      const hitLayers = map.queryRenderedFeatures(e.point, {
+        layers: ["route-checkpoints-layer", "route-segments-layer"],
+      });
+      if (hitLayers.length > 0) return;
+      const probed = probeGridWeatherAt(
+        probeRef.current.grid,
+        e.lngLat.lat,
+        e.lngLat.lng,
+        probeRef.current.hour
+      );
+      if (!probed) {
+        setMapProbe(null);
+        return;
+      }
+      const cls = classifyCheckpointClient(
+        probed.windMph,
+        probed.rainInHr,
+        probed.snowInHr,
+        probeRef.current.weight
+      );
+      setMapProbe({
+        lat: Number(e.lngLat.lat.toFixed(2)),
+        lon: Number(e.lngLat.lng.toFixed(2)),
+        ...probed,
+        riskLevel: cls.risk_level,
+      });
     });
 
     for (const layer of ["route-checkpoints-layer", "route-segments-layer"]) {
@@ -245,7 +294,7 @@ export function MapView(props: MapViewProps) {
     <>
       <div
         ref={containerRef}
-        style={{ position: "fixed", inset: 0, width: "100vw", height: "100vh", zIndex: "var(--z-map)" }}
+        style={{ position: "fixed", inset: 0, width: "100vw", height: "100vh" }}
       />
       <WeatherParticlesOverlay
         map={mapInstance}
@@ -253,6 +302,33 @@ export function MapView(props: MapViewProps) {
         hourOffset={props.sliderHour}
         metric={props.heatmapMetric}
       />
+      {mapProbe && (
+        <div
+          className="floating-pill tabular-nums"
+          onClick={() => setMapProbe(null)}
+          title="Click to dismiss"
+          style={{
+            position: "fixed",
+            top: 16,
+            left: "50%",
+            transform: "translateX(-50%)",
+            zIndex: 25,
+            padding: "6px 14px",
+            fontSize: "12px",
+            fontWeight: 600,
+            cursor: "pointer",
+            display: "flex",
+            gap: "10px",
+            alignItems: "center",
+          }}
+        >
+          <span>({mapProbe.lat}, {mapProbe.lon})</span>
+          <span>• {mapProbe.windMph} mph ({mapProbe.windDirDeg}°)</span>
+          <span>• Rain {mapProbe.rainInHr} in/h</span>
+          <span>• Snow {mapProbe.snowInHr} in/h</span>
+          <strong>{mapProbe.riskLevel}</strong>
+        </div>
+      )}
       <MapControls
         metric={props.heatmapMetric}
         is3D={is3D}

@@ -33,7 +33,7 @@ function sampleFieldAt(x: number, y: number, pts: ProjectedSample[]) {
     const dy = y - p.y;
     const d2 = dx * dx + dy * dy;
     if (d2 < minDistSq) minDistSq = d2;
-    const w = 1 / (d2 + 1200);
+    const w = 1 / (d2 + 1400);
     wSum += w;
     vx += p.vx * w;
     vy += p.vy * w;
@@ -41,8 +41,10 @@ function sampleFieldAt(x: number, y: number, pts: ProjectedSample[]) {
     rain += p.rain * w;
     snow += p.snow * w;
   }
-  if (wSum === 0 || minDistSq > 195 * 195) return null;
-  return { vx: vx / wSum, vy: vy / wSum, wind: wind / wSum, rain: rain / wSum, snow: snow / wSum };
+  const maxR2 = 210 * 210;
+  if (wSum === 0 || minDistSq > maxR2) return null;
+  const fade = Math.max(0, 1 - minDistSq / maxR2);
+  return { vx: vx / wSum, vy: vy / wSum, wind: wind / wSum, rain: rain / wSum, snow: snow / wSum, fade };
 }
 
 export function WeatherParticlesOverlay({
@@ -117,10 +119,10 @@ export function WeatherParticlesOverlay({
         if (p.y < minY) minY = p.y;
         if (p.y > maxY) maxY = p.y;
       }
-      minX = Math.max(0, minX - 110);
-      maxX = Math.min(w, maxX + 110);
-      minY = Math.max(0, minY - 110);
-      maxY = Math.min(h, maxY + 110);
+      minX = Math.max(0, minX - 180);
+      maxX = Math.min(w, maxX + 180);
+      minY = Math.max(0, minY - 180);
+      maxY = Math.min(h, maxY + 180);
 
       ctx.globalCompositeOperation = "destination-out";
       ctx.fillStyle = "rgba(0, 0, 0, 0.14)";
@@ -146,8 +148,8 @@ export function WeatherParticlesOverlay({
 
         if (m === "wind" || m === "combined") {
           ctx.beginPath();
-          ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
-          ctx.lineWidth = sample.wind >= 35 ? 2.1 : 1.4;
+          ctx.strokeStyle = `rgba(255, 255, 255, ${(0.82 * sample.fade).toFixed(2)})`;
+          ctx.lineWidth = sample.wind >= 35 ? 2.0 : 1.35;
           ctx.moveTo(pt.x, pt.y);
           ctx.lineTo(nx, ny);
           ctx.stroke();
@@ -155,7 +157,7 @@ export function WeatherParticlesOverlay({
 
         if ((m === "rain" && sample.rain >= 0.01) || (m === "combined" && sample.rain >= 0.08)) {
           ctx.beginPath();
-          ctx.strokeStyle = "rgba(224, 242, 254, 0.9)";
+          ctx.strokeStyle = `rgba(224, 242, 254, ${(0.88 * sample.fade).toFixed(2)})`;
           ctx.lineWidth = 1.6;
           ctx.moveTo(pt.x, pt.y);
           ctx.lineTo(pt.x + 2, pt.y + 9 + Math.min(10, sample.rain * 12));
@@ -164,7 +166,7 @@ export function WeatherParticlesOverlay({
 
         if ((m === "snow" && sample.snow >= 0.01) || (m === "combined" && sample.snow >= 0.15)) {
           ctx.beginPath();
-          ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
+          ctx.fillStyle = `rgba(255, 255, 255, ${(0.92 * sample.fade).toFixed(2)})`;
           ctx.arc(pt.x, pt.y, 2.2, 0, Math.PI * 2);
           ctx.fill();
         }
@@ -173,19 +175,18 @@ export function WeatherParticlesOverlay({
         pt.y = ny;
       }
 
-      // Windy-style compact speed readouts at sparse grid points in Wind mode
       if (m === "wind") {
-        ctx.font = "700 10px Inter, sans-serif";
+        ctx.font = "700 9px Inter, sans-serif";
         ctx.textAlign = "center";
-        for (let i = 0; i < projected.length; i += 4) {
+        for (let i = 0; i < projected.length; i += 6) {
           const p = projected[i];
-          if (p.x < 40 || p.x > w - 40 || p.y < 40 || p.y > h - 40) continue;
-          ctx.fillStyle = "rgba(15, 23, 42, 0.65)";
+          if (p.x < 390 || p.x > w - 80 || p.y < 60 || p.y > h - 100) continue;
+          ctx.fillStyle = "rgba(15, 23, 42, 0.55)";
           ctx.beginPath();
-          ctx.roundRect(p.x - 13, p.y - 8, 26, 16, 8);
+          ctx.roundRect(p.x - 11, p.y - 7, 22, 14, 7);
           ctx.fill();
           ctx.fillStyle = "#ffffff";
-          ctx.fillText(`${Math.round(p.wind)}`, p.x, p.y + 3.5);
+          ctx.fillText(`${Math.round(p.wind)}`, p.x, p.y + 3);
         }
       }
 
@@ -203,7 +204,7 @@ export function WeatherParticlesOverlay({
   return (
     <canvas
       ref={canvasRef}
-      style={{ position: "fixed", inset: 0, width: "100vw", height: "100vh", pointerEvents: "none", zIndex: 4 }}
+      style={{ position: "fixed", inset: 0, width: "100vw", height: "100vh", pointerEvents: "none", zIndex: 2 }}
     />
   );
 }

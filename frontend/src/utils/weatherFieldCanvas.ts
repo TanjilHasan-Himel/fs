@@ -4,7 +4,7 @@ import { getRiskScoreClient } from "./recalculateRisk";
 type Rgba = [number, number, number, number];
 
 const WIND_STOPS: [number, Rgba][] = [
-  [0, [59, 76, 192, 130]],
+  [0, [59, 76, 192, 125]],
   [12, [43, 179, 192, 145]],
   [25, [82, 199, 125, 160]],
   [35, [245, 197, 66, 180]],
@@ -13,12 +13,17 @@ const WIND_STOPS: [number, Rgba][] = [
 ];
 
 const RISK_STOPS: [number, Rgba][] = [
-  [1.0, [56, 152, 226, 115]],
+  [1.0, [56, 152, 226, 110]],
   [2.0, [245, 185, 66, 165]],
   [3.0, [240, 115, 36, 185]],
   [4.0, [229, 57, 53, 200]],
   [5.0, [185, 28, 28, 215]],
 ];
+
+function smoothstep(edge0: number, edge1: number, x: number): number {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
 
 function lerpColor(val: number, stops: [number, Rgba][]): Rgba {
   if (val <= stops[0][0]) return stops[0][1];
@@ -47,7 +52,7 @@ function colorForValue(
 ): Rgba {
   if (metric === "wind") return lerpColor(wind, WIND_STOPS);
   if (metric === "rain") {
-    if (rain <= 0.01) return [56, 189, 248, 25];
+    if (rain <= 0.01) return [56, 189, 248, 20];
     return lerpColor(rain, [
       [0.01, [56, 189, 248, 120]],
       [0.1, [14, 165, 233, 155]],
@@ -57,7 +62,7 @@ function colorForValue(
     ]);
   }
   if (metric === "snow") {
-    if (snow <= 0.01) return [186, 230, 253, 25];
+    if (snow <= 0.01) return [186, 230, 253, 20];
     return lerpColor(snow, [
       [0.01, [125, 211, 252, 120]],
       [0.5, [99, 102, 241, 160]],
@@ -93,18 +98,16 @@ export function buildWeatherFieldImage(
     if (pt.lon < minLon) minLon = pt.lon;
     if (pt.lon > maxLon) maxLon = pt.lon;
   }
-  const padLat = Math.max(1.2, (maxLat - minLat) * 0.28);
-  const padLon = Math.max(1.8, (maxLon - minLon) * 0.16);
+  const padLat = Math.max(2.6, (maxLat - minLat) * 0.55);
+  const padLon = Math.max(3.2, (maxLon - minLon) * 0.22);
   minLat -= padLat;
   maxLat += padLat;
   minLon -= padLon;
   maxLon += padLon;
 
-  const width = 96;
-  const height = 56;
-  if (!sharedCanvas) {
-    sharedCanvas = document.createElement("canvas");
-  }
+  const width = 104;
+  const height = 64;
+  if (!sharedCanvas) sharedCanvas = document.createElement("canvas");
   sharedCanvas.width = width;
   sharedCanvas.height = height;
   const ctx = sharedCanvas.getContext("2d");
@@ -112,12 +115,24 @@ export function buildWeatherFieldImage(
 
   const img = ctx.createImageData(width, height);
   const data = img.data;
-  const maxCorridorDistSq = Math.max(2.5, ((maxLat - minLat) * 0.35) ** 2);
+  const maxCorridorDistSq = Math.max(4.5, ((maxLat - minLat) * 0.32) ** 2);
 
   for (let py = 0; py < height; py++) {
-    const lat = maxLat - (py / (height - 1)) * (maxLat - minLat);
+    const v = py / (height - 1);
+    const lat = maxLat - v * (maxLat - minLat);
+    const edgeY = smoothstep(0.0, 0.24, v) * smoothstep(0.0, 0.24, 1 - v);
+
     for (let px = 0; px < width; px++) {
-      const lon = minLon + (px / (width - 1)) * (maxLon - minLon);
+      const u = px / (width - 1);
+      const lon = minLon + u * (maxLon - minLon);
+      const edgeX = smoothstep(0.0, 0.18, u) * smoothstep(0.0, 0.18, 1 - u);
+      const vignette = edgeX * edgeY;
+      const idx = (py * width + px) * 4;
+
+      if (vignette <= 0.01) {
+        data[idx + 3] = 0;
+        continue;
+      }
 
       let wSum = 0, wWind = 0, wRain = 0, wSnow = 0, minD2 = Infinity;
       for (const pt of grid.points) {
@@ -125,16 +140,16 @@ export function buildWeatherFieldImage(
         const dLon = (lon - pt.lon) * 0.75;
         const d2 = dLat * dLat + dLon * dLon;
         if (d2 < minD2) minD2 = d2;
-        const weight = 1 / (d2 + 0.18);
+        const weight = 1 / (d2 + 0.22);
         wSum += weight;
         wWind += (pt.wind[h] ?? 0) * weight;
         wRain += (pt.rain[h] ?? 0) * weight;
         wSnow += (pt.snow[h] ?? 0) * weight;
       }
 
-      const idx = (py * width + px) * 4;
-      const edgeFade = Math.max(0, 1 - minD2 / maxCorridorDistSq);
-      if (edgeFade <= 0.02 || wSum === 0) {
+      const corridorFade = Math.max(0, 1 - minD2 / maxCorridorDistSq);
+      const alphaScale = vignette * Math.pow(corridorFade, 0.85);
+      if (alphaScale <= 0.02 || wSum === 0) {
         data[idx + 3] = 0;
         continue;
       }
@@ -149,7 +164,7 @@ export function buildWeatherFieldImage(
       data[idx] = r;
       data[idx + 1] = g;
       data[idx + 2] = b;
-      data[idx + 3] = Math.round(a * Math.pow(edgeFade, 0.55));
+      data[idx + 3] = Math.round(a * alphaScale);
     }
   }
 
@@ -162,5 +177,36 @@ export function buildWeatherFieldImage(
       [maxLon, minLat],
       [minLon, minLat],
     ],
+  };
+}
+
+export function probeGridWeatherAt(
+  grid: HeatmapGrid | undefined,
+  lat: number,
+  lon: number,
+  hourOffset: number
+): { windMph: number; windDirDeg: number; rainInHr: number; snowInHr: number } | null {
+  if (!grid || grid.points.length === 0) return null;
+  const h = Math.max(0, Math.min(grid.hours_count - 1, Math.round(hourOffset)));
+  let wSum = 0, wind = 0, sinD = 0, cosD = 0, rain = 0, snow = 0, minD2 = Infinity;
+  for (const pt of grid.points) {
+    const d2 = (lat - pt.lat) ** 2 + ((lon - pt.lon) * 0.75) ** 2;
+    if (d2 < minD2) minD2 = d2;
+    const weight = 1 / (d2 + 0.18);
+    const dirRad = ((pt.wind_dir?.[h] ?? 270) * Math.PI) / 180;
+    wSum += weight;
+    wind += (pt.wind[h] ?? 0) * weight;
+    sinD += Math.sin(dirRad) * weight;
+    cosD += Math.cos(dirRad) * weight;
+    rain += (pt.rain[h] ?? 0) * weight;
+    snow += (pt.snow[h] ?? 0) * weight;
+  }
+  if (wSum === 0 || minD2 > 36) return null;
+  const deg = ((Math.atan2(sinD, cosD) * 180) / Math.PI + 360) % 360;
+  return {
+    windMph: Number((wind / wSum).toFixed(1)),
+    windDirDeg: Math.round(deg),
+    rainInHr: Number((rain / wSum).toFixed(2)),
+    snowInHr: Number((snow / wSum).toFixed(2)),
   };
 }

@@ -13,8 +13,26 @@ const SATELLITE_STYLE: maplibregl.StyleSpecification = {
       tileSize: 256,
       attribution: "Tiles © Esri — World Imagery",
     },
+    esriRoads: {
+      type: "raster",
+      tiles: [
+        "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}",
+      ],
+      tileSize: 256,
+    },
+    esriLabels: {
+      type: "raster",
+      tiles: [
+        "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
+      ],
+      tileSize: 256,
+    },
   },
-  layers: [{ id: "esri-satellite", type: "raster", source: "esri" }],
+  layers: [
+    { id: "esri-satellite", type: "raster", source: "esri" },
+    { id: "esri-roads", type: "raster", source: "esriRoads", paint: { "raster-opacity": 0.78 } },
+    { id: "esri-labels", type: "raster", source: "esriLabels" },
+  ],
 };
 
 export function getBasemapStyle(basemap: MapBasemap): string | maplibregl.StyleSpecification {
