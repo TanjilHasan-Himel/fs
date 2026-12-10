@@ -34,6 +34,7 @@ export function useRouteAnalysis() {
   const [loadWeightLb, setLoadWeightLb] = useState<number>(42000);
   const [intervalMiles, setIntervalMiles] = useState<IntervalMiles>(25);
   const [isEditingTrip, setIsEditingTrip] = useState<boolean>(true);
+  const [isRailCollapsed, setIsRailCollapsed] = useState<boolean>(false);
 
   const [rawAnalysis, setRawAnalysis] = useState<AnalyzeResponse | null>(null);
   const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null);
@@ -135,6 +136,7 @@ export function useRouteAnalysis() {
         setSelectedRouteId(data.routes[0]?.id ?? null);
         setSliderHour(0);
         setIsEditingTrip(false);
+        setIsRailCollapsed(false);
         setFitVersion((v) => v + 1);
       } catch (err) {
         if ((err as Error).name !== "AbortError") {
@@ -200,6 +202,8 @@ export function useRouteAnalysis() {
     setIntervalMiles,
     isEditingTrip,
     setIsEditingTrip,
+    isRailCollapsed,
+    setIsRailCollapsed,
     analysis,
     selectedRouteId,
     setSelectedRouteId,

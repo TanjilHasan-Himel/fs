@@ -190,12 +190,29 @@ export function buildHeatmapGeoJson(
 }
 
 export function pickRouteCalloutPoints(routes: RouteOption[]): { route: RouteOption; coord: [number, number] }[] {
-  const fractions = [0.5, 0.35, 0.65];
+  const placed: [number, number][] = [];
+  const candidateFracs = [0.28, 0.72, 0.5, 0.18, 0.82];
+
   return routes.map((route, idx) => {
     const coords = route.coordinates;
-    const frac = fractions[idx % fractions.length];
-    const targetIdx = Math.min(coords.length - 1, Math.max(0, Math.floor(coords.length * frac)));
-    return { route, coord: coords[targetIdx] };
+    if (coords.length === 0) return { route, coord: [0, 0] as [number, number] };
+
+    let bestCoord = coords[Math.floor(coords.length * candidateFracs[idx % candidateFracs.length])];
+    let bestMinDist = -1;
+
+    for (const frac of candidateFracs) {
+      const c = coords[Math.min(coords.length - 1, Math.max(0, Math.floor(coords.length * frac)))];
+      const minDist =
+        placed.length === 0
+          ? 1
+          : Math.min(...placed.map((p) => Math.hypot(c[0] - p[0], c[1] - p[1])));
+      if (minDist > bestMinDist) {
+        bestMinDist = minDist;
+        bestCoord = c;
+      }
+    }
+    placed.push(bestCoord);
+    return { route, coord: bestCoord };
   });
 }
 

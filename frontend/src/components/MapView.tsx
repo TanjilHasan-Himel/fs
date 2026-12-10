@@ -266,7 +266,10 @@ export function MapView(props: MapViewProps) {
     if (!truckMarkerRef.current) {
       const el = document.createElement("div");
       el.className = "truck-live-marker";
-      truckMarkerRef.current = new maplibregl.Marker({ element: el }).setLngLat(truck.coord).addTo(map);
+      el.style.zIndex = "9";
+      truckMarkerRef.current = new maplibregl.Marker({ element: el, anchor: "bottom", offset: [0, -10] })
+        .setLngLat(truck.coord)
+        .addTo(map);
     } else {
       truckMarkerRef.current.setLngLat(truck.coord);
     }

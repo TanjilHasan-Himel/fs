@@ -7,10 +7,10 @@ interface MapLayerSwitcherProps {
   onChangeBasemap: (next: MapBasemap) => void;
 }
 
-const MODES: { value: MapBasemap; label: string; bg: string }[] = [
-  { value: "liberty", label: "Map", bg: "linear-gradient(135deg, #e2e8f0 0%, #bfdbfe 55%, #bbf7d0 100%)" },
-  { value: "satellite", label: "Satellite", bg: "linear-gradient(135deg, #1e3a2f 0%, #2b4c3b 50%, #0f172a 100%)" },
-  { value: "dark", label: "Night", bg: "linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #334155 100%)" },
+const MODES: { value: MapBasemap; label: string; shortLabel: string; bg: string }[] = [
+  { value: "liberty", label: "Map", shortLabel: "Map", bg: "linear-gradient(135deg, #e2e8f0 0%, #bfdbfe 55%, #bbf7d0 100%)" },
+  { value: "satellite", label: "Satellite", shortLabel: "Sat", bg: "linear-gradient(135deg, #1e3a2f 0%, #2b4c3b 50%, #0f172a 100%)" },
+  { value: "dark", label: "Night", shortLabel: "Dark", bg: "linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #334155 100%)" },
 ];
 
 export function MapLayerSwitcher({ basemap, onChangeBasemap }: MapLayerSwitcherProps) {
@@ -54,7 +54,10 @@ export function MapLayerSwitcher({ basemap, onChangeBasemap }: MapLayerSwitcherP
         sx={{ width: "100%", py: 0.4, bgcolor: "rgba(15, 23, 42, 0.72)", color: "#ffffff" }}
       >
         <LayersRoundedIcon sx={{ fontSize: 12 }} />
-        <Typography sx={{ fontSize: "0.64rem", fontWeight: 700, lineHeight: 1 }}>
+        <Typography sx={{ fontSize: "0.62rem", fontWeight: 700, lineHeight: 1, display: { xs: "inline", md: "none" } }}>
+          {nextMode.shortLabel}
+        </Typography>
+        <Typography sx={{ fontSize: "0.64rem", fontWeight: 700, lineHeight: 1, display: { xs: "none", md: "inline" } }}>
           {nextMode.label}
         </Typography>
       </Stack>

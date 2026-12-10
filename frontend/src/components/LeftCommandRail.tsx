@@ -1,8 +1,9 @@
-import { useState } from "react";
-import { Alert, Box, IconButton, Tooltip } from "@mui/material";
+import { Alert, Box, Stack, Typography } from "@mui/material";
+import ExpandLessRoundedIcon from "@mui/icons-material/ExpandLessRounded";
 import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
 import type { AnalyzeResponse, IntervalMiles, ThemeMode } from "../types/routing";
 import type { TripPreset } from "../utils/presets";
+import { formatDuration } from "../utils/recalculateRisk";
 import { RouteCard } from "./RouteCard";
 import { RouteSkeletons } from "./RouteSkeletons";
 import { TripForm } from "./TripForm";
@@ -16,6 +17,7 @@ interface LeftCommandRailProps {
   loadWeightLb: number;
   intervalMiles: IntervalMiles;
   isEditingTrip: boolean;
+  collapsed: boolean;
   loading: boolean;
   slowLoading: boolean;
   analysis: AnalyzeResponse | null;
@@ -26,6 +28,7 @@ interface LeftCommandRailProps {
   onWeightChange: (val: number) => void;
   onIntervalChange: (val: IntervalMiles) => void;
   onSetEditingTrip: (editing: boolean) => void;
+  onSetCollapsed: (collapsed: boolean) => void;
   onSwap: () => void;
   onUseMyLocation: () => void;
   onSubmit: () => void;
@@ -35,27 +38,60 @@ interface LeftCommandRailProps {
 }
 
 export function LeftCommandRail(props: LeftCommandRailProps) {
-  const [collapsed, setCollapsed] = useState(false);
+  const activeRoute =
+    props.analysis?.routes.find((r) => r.id === props.selectedRouteId) ?? props.analysis?.routes[0];
 
-  if (collapsed) {
+  if (props.collapsed) {
     return (
       <Box
+        component="button"
+        type="button"
+        onClick={() => props.onSetCollapsed(false)}
         className="floating-pill"
+        aria-label="Show routes panel"
         sx={{
           position: "fixed",
           top: { xs: "auto", md: "var(--space-4)" },
-          bottom: { xs: "12px", md: "auto" },
-          left: { xs: "12px", md: "var(--space-4)" },
+          bottom: { xs: "10px", md: "auto" },
+          left: { xs: "8px", md: "var(--space-4)" },
+          right: { xs: "8px", md: "auto" },
           zIndex: "var(--z-panel)",
-          px: 0.75,
-          py: 0.5,
+          px: 2,
+          py: 1.1,
+          cursor: "pointer",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 1.25,
+          color: "var(--text-primary)",
+          fontFamily: "var(--font-sans)",
         }}
       >
-        <Tooltip title="Show routes">
-          <IconButton onClick={() => setCollapsed(false)} size="small" aria-label="Expand rail">
-            <ChevronRightRoundedIcon />
-          </IconButton>
-        </Tooltip>
+        {activeRoute && props.analysis ? (
+          <Stack direction="row" alignItems="center" spacing={1} minWidth={0}>
+            <Typography variant="caption" className="tabular-nums" sx={{ fontWeight: 800, color: "var(--accent-primary)", whiteSpace: "nowrap" }}>
+              {formatDuration(activeRoute.duration_seconds)} • {activeRoute.summary.max_risk_level}
+            </Typography>
+            <Typography variant="caption" noWrap sx={{ fontWeight: 600, color: "var(--text-secondary)" }}>
+              {props.origin.split(",")[0]} → {props.destination.split(",")[0]}
+            </Typography>
+          </Stack>
+        ) : (
+          <Typography variant="caption" sx={{ fontWeight: 700 }}>
+            Search truck route
+          </Typography>
+        )}
+        <Stack direction="row" alignItems="center" spacing={0.25} flexShrink={0}>
+          <Typography variant="caption" sx={{ fontWeight: 700, color: "var(--accent-primary)" }}>
+            Routes
+          </Typography>
+          <Box sx={{ display: { xs: "inline-flex", md: "none" } }}>
+            <ExpandLessRoundedIcon sx={{ fontSize: 18, color: "var(--accent-primary)" }} />
+          </Box>
+          <Box sx={{ display: { xs: "none", md: "inline-flex" } }}>
+            <ChevronRightRoundedIcon sx={{ fontSize: 18, color: "var(--accent-primary)" }} />
+          </Box>
+        </Stack>
       </Box>
     );
   }
@@ -86,7 +122,7 @@ export function LeftCommandRail(props: LeftCommandRailProps) {
           loadWeightLb={props.loadWeightLb}
           intervalMiles={props.intervalMiles}
           onEdit={() => props.onSetEditingTrip(true)}
-          onCollapse={() => setCollapsed(true)}
+          onCollapse={() => props.onSetCollapsed(true)}
           onWeightChange={props.onWeightChange}
         />
       ) : (
@@ -115,7 +151,7 @@ export function LeftCommandRail(props: LeftCommandRailProps) {
             onIntervalChange={props.onIntervalChange}
             onSwap={props.onSwap}
             onUseMyLocation={props.onUseMyLocation}
-            onCollapse={() => setCollapsed(true)}
+            onCollapse={() => props.onSetCollapsed(true)}
             onCancelEdit={() => props.onSetEditingTrip(false)}
             onSubmit={props.onSubmit}
             onSelectPreset={props.onSelectPreset}

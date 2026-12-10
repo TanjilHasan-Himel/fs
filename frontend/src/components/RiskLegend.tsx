@@ -1,4 +1,5 @@
-import { Box, Stack, Tooltip, Typography } from "@mui/material";
+import { useState } from "react";
+import { Box, Divider, Popover, Stack, Typography } from "@mui/material";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import type { HeatmapMetric } from "../types/routing";
 
@@ -37,49 +38,98 @@ const SCALE_CONFIG: Record<
 };
 
 export function RiskLegend({ metric }: RiskLegendProps) {
+  const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const cfg = SCALE_CONFIG[metric];
 
   return (
-    <Box
-      className="floating-pill"
-      sx={{
-        px: { xs: 1.15, md: 1.5 },
-        py: { xs: 0.4, md: 0.55 },
-        minWidth: { xs: 192, md: 224 },
-      }}
-    >
-      <Stack direction="row" alignItems="center" spacing={1}>
-        <Typography
-          variant="caption"
-          className="tabular-nums"
-          sx={{ fontWeight: 700, color: "var(--text-secondary)", fontSize: "0.66rem" }}
-        >
-          {cfg.unit}
+    <>
+      <Box
+        component="button"
+        type="button"
+        className="floating-pill"
+        onClick={(e) => setAnchorEl(anchorEl ? null : e.currentTarget)}
+        aria-label="Open weather risk thresholds legend"
+        sx={{
+          px: { xs: 1.15, md: 1.5 },
+          py: { xs: 0.45, md: 0.55 },
+          minWidth: { xs: 192, md: 224 },
+          cursor: "pointer",
+          textAlign: "left",
+          fontFamily: "var(--font-sans)",
+          color: "var(--text-primary)",
+          "&:hover": { bgcolor: "var(--surface-card)" },
+        }}
+      >
+        <Stack direction="row" alignItems="center" spacing={1}>
+          <Typography
+            variant="caption"
+            className="tabular-nums"
+            sx={{ fontWeight: 700, color: "var(--text-secondary)", fontSize: "0.66rem" }}
+          >
+            {cfg.unit}
+          </Typography>
+
+          <Box sx={{ flex: 1 }}>
+            <Box sx={{ height: 6, borderRadius: "var(--radius-pill)", background: cfg.gradient }} />
+            <Stack direction="row" justifyContent="space-between" mt={0.3}>
+              {cfg.ticks.map((t) => (
+                <Typography
+                  key={t}
+                  variant="caption"
+                  className="tabular-nums"
+                  sx={{ fontSize: "0.62rem", fontWeight: 600, color: "var(--text-secondary)", lineHeight: 1 }}
+                >
+                  {t}
+                </Typography>
+              ))}
+            </Stack>
+          </Box>
+
+          <InfoOutlinedIcon sx={{ fontSize: 15, color: "var(--accent-primary)" }} />
+        </Stack>
+      </Box>
+
+      <Popover
+        open={Boolean(anchorEl)}
+        anchorEl={anchorEl}
+        onClose={() => setAnchorEl(null)}
+        anchorOrigin={{ vertical: "top", horizontal: "right" }}
+        transformOrigin={{ vertical: "bottom", horizontal: "right" }}
+        slotProps={{
+          paper: {
+            sx: {
+              p: 1.75,
+              borderRadius: "14px",
+              width: 280,
+              bgcolor: "var(--surface-card)",
+              boxShadow: "var(--shadow-panel)",
+              border: "1px solid var(--border-hairline)",
+            },
+          },
+        }}
+      >
+        <Typography variant="subtitle2" sx={{ fontWeight: 700, fontSize: "0.8rem" }}>
+          Truck Weather & Load Rules
         </Typography>
-
-        <Box sx={{ flex: 1 }}>
-          <Box sx={{ height: 6, borderRadius: "var(--radius-pill)", background: cfg.gradient }} />
-          <Stack direction="row" justifyContent="space-between" mt={0.3}>
-            {cfg.ticks.map((t) => (
-              <Typography
-                key={t}
-                variant="caption"
-                className="tabular-nums"
-                sx={{ fontSize: "0.62rem", fontWeight: 600, color: "var(--text-secondary)", lineHeight: 1 }}
-              >
-                {t}
-              </Typography>
-            ))}
-          </Stack>
-        </Box>
-
-        <Tooltip
-          title="Load rules: 45–54 mph + >30k lb → No Travel | 35–44 mph + >40k lb → Severe"
-          placement="top-end"
-        >
-          <InfoOutlinedIcon sx={{ fontSize: 14, color: "var(--text-muted)", cursor: "help" }} />
-        </Tooltip>
-      </Stack>
-    </Box>
+        <Stack spacing={0.45} mt={0.85} className="tabular-nums">
+          <Typography variant="caption" color="text.secondary">
+            <strong>Wind:</strong> &lt;25 Low • 25–34 Mod • 35–44 High • 45–54 Sev • ≥55 Stop
+          </Typography>
+          <Typography variant="caption" color="text.secondary">
+            <strong>Rain:</strong> &lt;0.1 Low • 0.1–0.25 Mod • 0.25–0.5 High • 0.5–1 Sev • &gt;1 Stop
+          </Typography>
+          <Typography variant="caption" color="text.secondary">
+            <strong>Snow:</strong> &lt;0.5 Low • 0.5–1 Mod • 1–2 High • 2–3 Sev • &gt;3 Stop
+          </Typography>
+        </Stack>
+        <Divider sx={{ my: 1 }} />
+        <Typography variant="caption" sx={{ display: "block", fontWeight: 600, color: "var(--risk-no-travel)" }}>
+          Load overrides: 45–54 mph + &gt;30k lb → No Travel | 35–44 mph + &gt;40k lb → Severe
+        </Typography>
+        <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.75, fontSize: "0.68rem" }}>
+          Tap any route dot for checkpoint ETA • Drag timeline for 0–48h forecast & live truck mile.
+        </Typography>
+      </Popover>
+    </>
   );
 }

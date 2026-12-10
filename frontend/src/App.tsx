@@ -19,7 +19,7 @@ export default function App() {
   const truckAtHour = interpolateTruckAtHour(activeRoute, state.sliderHour);
   const truckLabel =
     truckAtHour && activeRoute
-      ? `Truck: Mi ${Math.round(truckAtHour.mileMarker)} / ${Math.round(activeRoute.distance_miles)} mi`
+      ? `Mi ${Math.round(truckAtHour.mileMarker)}/${Math.round(activeRoute.distance_miles)}`
       : undefined;
 
   return (
@@ -51,6 +51,7 @@ export default function App() {
         loadWeightLb={state.loadWeightLb}
         intervalMiles={state.intervalMiles}
         isEditingTrip={state.isEditingTrip}
+        collapsed={state.isRailCollapsed}
         loading={state.loading}
         slowLoading={state.slowLoading}
         analysis={state.analysis}
@@ -61,6 +62,7 @@ export default function App() {
         onWeightChange={state.setLoadWeightLb}
         onIntervalChange={state.setIntervalMiles}
         onSetEditingTrip={state.setIsEditingTrip}
+        onSetCollapsed={state.setIsRailCollapsed}
         onSwap={state.swapLocations}
         onUseMyLocation={() => state.locateUser(true)}
         onSubmit={() => void state.runAnalysis()}
@@ -79,6 +81,7 @@ export default function App() {
           sliderHour={state.sliderHour}
           metric={state.heatmapMetric}
           isPlaying={state.isPlaying}
+          railCollapsed={state.isRailCollapsed}
           truckMileLabel={truckLabel}
           onSliderChange={state.setSliderHour}
           onTogglePlay={state.togglePlay}

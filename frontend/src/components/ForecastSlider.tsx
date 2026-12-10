@@ -8,6 +8,7 @@ interface ForecastSliderProps {
   sliderHour: number;
   metric: HeatmapMetric;
   isPlaying: boolean;
+  railCollapsed?: boolean;
   truckMileLabel?: string;
   onSliderChange: (hour: number) => void;
   onTogglePlay: () => void;
@@ -53,6 +54,7 @@ export function ForecastSlider({
   sliderHour,
   metric,
   isPlaying,
+  railCollapsed = false,
   truckMileLabel,
   onSliderChange,
   onTogglePlay,
@@ -60,13 +62,14 @@ export function ForecastSlider({
   const maxHour = Math.max(0, grid.hours_count - 1);
   const dayMarkers = getDayMarkers(grid.base_time_utc, maxHour);
   const statusSummary = summarizeHourField(grid, sliderHour, metric);
+  const mobileBottom = railCollapsed ? "62px" : "calc(46dvh + 8px)";
 
   return (
     <Box
       className="floating-pill"
       sx={{
         position: "fixed",
-        bottom: { xs: "calc(46dvh + 10px)", md: "20px" },
+        bottom: { xs: mobileBottom, md: "20px" },
         left: { xs: "8px", md: "calc(50% + 76px)" },
         right: { xs: "8px", md: "auto" },
         transform: { xs: "none", md: "translateX(-50%)" },
@@ -75,6 +78,7 @@ export function ForecastSlider({
         zIndex: "var(--z-panel)",
         px: { xs: 1.5, md: 2 },
         py: { xs: 0.75, md: 1 },
+        transition: "bottom 180ms ease",
       }}
     >
       <Stack direction="row" alignItems="center" spacing={1.5}>
@@ -116,9 +120,9 @@ export function ForecastSlider({
               variant="caption"
               className="tabular-nums"
               noWrap
-              sx={{ fontSize: "0.68rem", fontWeight: 600, color: "var(--text-secondary)", display: { xs: "none", sm: "inline" } }}
+              sx={{ fontSize: "0.66rem", fontWeight: 600, color: "var(--text-secondary)" }}
             >
-              {statusSummary}{truckMileLabel ? ` • ${truckMileLabel}` : ""}
+              {truckMileLabel ? `${truckMileLabel} • ` : ""}{statusSummary}
             </Typography>
           </Stack>
 

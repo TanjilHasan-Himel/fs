@@ -65,11 +65,21 @@ export function createRouteMarkers(
     if (isSel) btn.style.outline = `2px solid ${readCssToken("--accent-primary", "#1a73e8")}`;
 
     const diffMin = Math.round((route.duration_seconds - bestDuration) / 60);
-    const diffLabel = !route.is_recommended && diffMin > 0 ? ` • +${diffMin}m` : ` • ${risk}`;
+    const diffLabel =
+      !route.is_recommended && diffMin > 0
+        ? ` +${diffMin >= 60 ? `${Math.round(diffMin / 60)}h` : `${diffMin}m`}`
+        : ` • ${risk}`;
     btn.textContent = `${route.is_recommended ? "★ " : ""}${formatDuration(route.duration_seconds)}${diffLabel}`;
     btn.onclick = () => onSelectRoute(route.id);
-    markers.push(new maplibregl.Marker({ element: btn }).setLngLat(coord).addTo(map));
+    const marker = new maplibregl.Marker({ element: btn, anchor: idxOffsetAnchor(route.id) })
+      .setLngLat(coord)
+      .addTo(map);
+    markers.push(marker);
   }
 
   return markers;
+}
+
+function idxOffsetAnchor(routeId: string): "top" | "bottom" {
+  return routeId.endsWith("2") ? "top" : "bottom";
 }
