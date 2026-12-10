@@ -1,4 +1,5 @@
 import { Box, Stack, Typography } from "@mui/material";
+import NorthEastRoundedIcon from "@mui/icons-material/NorthEastRounded";
 import { FREIGHT_PRESETS, type TripPreset } from "../utils/presets";
 
 interface ScenarioPillsProps {
@@ -7,11 +8,11 @@ interface ScenarioPillsProps {
 
 export function ScenarioPills({ onSelectPreset }: ScenarioPillsProps) {
   return (
-    <Box sx={{ pt: 0.25 }}>
-      <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, fontSize: "0.68rem" }}>
-        Quick test routes
+    <Box sx={{ pt: 0.5 }}>
+      <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, fontSize: "0.68rem", px: 0.5 }}>
+        Sample corridors
       </Typography>
-      <Stack direction="row" flexWrap="wrap" gap={0.6} mt={0.6}>
+      <Stack spacing={0.25} mt={0.4}>
         {FREIGHT_PRESETS.map((preset) => (
           <Box
             key={preset.label}
@@ -19,24 +20,34 @@ export function ScenarioPills({ onSelectPreset }: ScenarioPillsProps) {
             type="button"
             onClick={() => onSelectPreset(preset)}
             sx={{
-              border: "1px solid var(--border-hairline)",
-              bgcolor: "var(--surface-hover)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              width: "100%",
+              border: 0,
+              bgcolor: "transparent",
               color: "var(--text-primary)",
               borderRadius: "8px",
               px: 1,
-              py: 0.45,
-              fontSize: "0.7rem",
-              fontWeight: 600,
+              py: 0.65,
+              fontSize: "0.75rem",
+              fontWeight: 500,
               fontFamily: "var(--font-sans)",
+              textAlign: "left",
               cursor: "pointer",
-              transition: "background-color 120ms ease, border-color 120ms ease",
+              transition: "background-color 120ms ease, color 120ms ease",
               "&:hover": {
-                bgcolor: "var(--surface-selected)",
-                borderColor: "var(--accent-primary)",
+                bgcolor: "var(--surface-pill)",
+                color: "var(--accent-primary)",
               },
+              "&:hover .scenario-arrow": { opacity: 1, transform: "translate(1px, -1px)" },
             }}
           >
-            {preset.label}
+            <span>{preset.label}</span>
+            <NorthEastRoundedIcon
+              className="scenario-arrow"
+              sx={{ fontSize: 14, opacity: 0.35, transition: "opacity 120ms ease, transform 120ms ease" }}
+            />
           </Box>
         ))}
       </Stack>

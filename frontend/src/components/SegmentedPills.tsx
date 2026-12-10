@@ -8,19 +8,22 @@ interface SegmentedOption<T extends string | number> {
 interface SegmentedPillsProps<T extends string | number> {
   value: T;
   options: readonly SegmentedOption<T>[];
+  fullWidth?: boolean;
   onChange: (value: T) => void;
 }
 
 export function SegmentedPills<T extends string | number>({
   value,
   options,
+  fullWidth = false,
   onChange,
 }: SegmentedPillsProps<T>) {
   return (
     <Box
       role="tablist"
       sx={{
-        display: "inline-flex",
+        display: fullWidth ? "flex" : "inline-flex",
+        width: fullWidth ? "100%" : "auto",
         alignItems: "center",
         bgcolor: "var(--surface-pill)",
         borderRadius: "var(--radius-pill)",
@@ -39,13 +42,14 @@ export function SegmentedPills<T extends string | number>({
             aria-selected={active}
             onClick={() => onChange(opt.value)}
             sx={{
+              flex: fullWidth ? 1 : "0 0 auto",
               border: 0,
               outline: "none",
               cursor: "pointer",
               px: 1.25,
-              py: 0.45,
+              py: 0.5,
               borderRadius: "var(--radius-pill)",
-              fontSize: "0.72rem",
+              fontSize: "0.73rem",
               fontWeight: active ? 700 : 500,
               fontFamily: "var(--font-sans)",
               bgcolor: active ? "var(--surface-card)" : "transparent",

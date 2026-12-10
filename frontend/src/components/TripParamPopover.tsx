@@ -1,5 +1,6 @@
-import { Chip, InputAdornment, Popover, Stack, TextField, Typography } from "@mui/material";
+import { Box, InputAdornment, Popover, Stack, TextField, Typography } from "@mui/material";
 import type { IntervalMiles } from "../types/routing";
+import { DeparturePicker } from "./DeparturePicker";
 import { SegmentedPills } from "./SegmentedPills";
 
 interface TripParamPopoverProps {
@@ -22,6 +23,8 @@ const INTERVAL_OPTIONS = [
 ];
 
 export function TripParamPopover(props: TripParamPopoverProps) {
+  const widthByKind = props.kind === "dep" ? 268 : props.kind === "weight" ? 236 : 228;
+
   return (
     <Popover
       open={Boolean(props.anchorEl)}
@@ -29,20 +32,21 @@ export function TripParamPopover(props: TripParamPopoverProps) {
       onClose={props.onClose}
       anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
       slotProps={{
-        paper: { sx: { p: 1.5, mt: 0.75, borderRadius: "14px", width: 260, boxShadow: "var(--shadow-panel)" } },
+        paper: {
+          sx: {
+            p: 1.5,
+            mt: 0.75,
+            borderRadius: "14px",
+            width: widthByKind,
+            boxShadow: "var(--shadow-panel)",
+          },
+        },
       }}
     >
       {props.kind === "dep" && (
-        <TextField
-          size="small"
-          label="Departure (Local)"
-          type="datetime-local"
-          value={props.departureLocal}
-          onChange={(e) => props.onDepartureChange(e.target.value)}
-          slotProps={{ inputLabel: { shrink: true } }}
-          fullWidth
-        />
+        <DeparturePicker valueLocal={props.departureLocal} onChange={props.onDepartureChange} />
       )}
+
       {props.kind === "weight" && (
         <Stack spacing={1}>
           <TextField
@@ -56,29 +60,58 @@ export function TripParamPopover(props: TripParamPopoverProps) {
               )
             }
             slotProps={{
-              input: { endAdornment: <InputAdornment position="end">lb</InputAdornment>, className: "tabular-nums" },
+              input: {
+                endAdornment: <InputAdornment position="end">lb</InputAdornment>,
+                className: "tabular-nums",
+              },
+            }}
+            sx={{
+              "& input::-webkit-outer-spin-button, & input::-webkit-inner-spin-button": {
+                WebkitAppearance: "none",
+                margin: 0,
+              },
+              "& input[type=number]": { MozAppearance: "textfield" },
             }}
             fullWidth
           />
-          <Stack direction="row" spacing={0.75}>
-            {WEIGHT_CHIPS.map((w) => (
-              <Chip
-                key={w}
-                label={`${w / 1000}k`}
-                size="small"
-                color={props.loadWeightLb === w ? "primary" : "default"}
-                onClick={() => props.onWeightChange(w)}
-              />
-            ))}
-          </Stack>
+          <Box sx={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 0.6 }}>
+            {WEIGHT_CHIPS.map((w) => {
+              const active = props.loadWeightLb === w;
+              return (
+                <Box
+                  key={w}
+                  component="button"
+                  type="button"
+                  onClick={() => props.onWeightChange(w)}
+                  className="tabular-nums"
+                  sx={{
+                    border: 0,
+                    borderRadius: "8px",
+                    py: 0.55,
+                    fontSize: "0.72rem",
+                    fontWeight: active ? 700 : 600,
+                    cursor: "pointer",
+                    bgcolor: active ? "var(--accent-primary)" : "var(--surface-pill)",
+                    color: active ? "var(--accent-primary-contrast)" : "var(--text-primary)",
+                    transition: "background-color 120ms ease",
+                    "&:hover": { bgcolor: active ? "var(--accent-primary-hover)" : "var(--surface-pill-hover)" },
+                  }}
+                >
+                  {w / 1000}k lb
+                </Box>
+              );
+            })}
+          </Box>
         </Stack>
       )}
+
       {props.kind === "interval" && (
-        <Stack spacing={0.75}>
-          <Typography variant="caption" color="text.secondary" fontWeight={600}>
-            Checkpoint Sampling Interval
+        <Stack spacing={0.85}>
+          <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, fontSize: "0.72rem" }}>
+            Checkpoint Sampling
           </Typography>
           <SegmentedPills
+            fullWidth
             value={props.intervalMiles}
             options={INTERVAL_OPTIONS}
             onChange={props.onIntervalChange}
