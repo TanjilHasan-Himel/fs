@@ -33,8 +33,8 @@ class AnalyzeRoutesSerializer(serializers.Serializer):
     def validate_departure_time(self, value):
         dt = value if value.tzinfo else value.replace(tzinfo=timezone.utc)
         now = timezone.now()
-        if dt < now - timedelta(hours=24) or dt > now + timedelta(days=12):
+        if dt < now - timedelta(hours=24) or dt > now + timedelta(days=14):
             raise serializers.ValidationError(
-                "Departure time must be within 24 hours past and 12 days ahead."
+                "Departure time must be within the 14-day live forecast window."
             )
         return dt

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Box, IconButton, Stack, Typography } from "@mui/material";
+import { Box, IconButton, Stack, Tooltip, Typography } from "@mui/material";
 import ChevronLeftRoundedIcon from "@mui/icons-material/ChevronLeftRounded";
 import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
 
@@ -8,6 +8,8 @@ interface DeparturePickerProps {
   onChange: (nextLocal: string) => void;
   onClose?: () => void;
 }
+
+const WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 
 function toLocalIso(dt: Date): string {
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -22,22 +24,26 @@ export function DeparturePicker({ valueLocal, onChange, onClose }: DeparturePick
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
+  const minDay = new Date(today);
+  const maxDay = new Date(today);
+  maxDay.setDate(today.getDate() + 14);
 
-  const [windowOffset, setWindowOffset] = useState(0);
+  const [viewMonth, setViewMonth] = useState(
+    () => new Date(safeDate.getFullYear(), safeDate.getMonth(), 1)
+  );
 
-  const days = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(today);
-    d.setDate(today.getDate() + windowOffset + i);
-    return {
-      date: d,
-      weekday: d.toLocaleDateString(undefined, { weekday: "short" }).slice(0, 2),
-      dayNum: d.getDate(),
-      key: `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`,
-    };
-  });
+  const year = viewMonth.getFullYear();
+  const month = viewMonth.getMonth();
+  const firstDow = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+  const cells: (Date | null)[] = [
+    ...Array.from({ length: firstDow }, () => null),
+    ...Array.from({ length: daysInMonth }, (_, i) => new Date(year, month, i + 1)),
+  ];
 
   const activeKey = `${safeDate.getFullYear()}-${safeDate.getMonth()}-${safeDate.getDate()}`;
-  const headerMonth = days[3].date.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+  const headerMonth = viewMonth.toLocaleDateString(undefined, { month: "long", year: "numeric" });
   const pad = (n: number) => String(n).padStart(2, "0");
   const timeInputValue = `${pad(safeDate.getHours())}:${pad(safeDate.getMinutes())}`;
 
@@ -48,10 +54,8 @@ export function DeparturePicker({ valueLocal, onChange, onClose }: DeparturePick
   };
 
   const shiftHours = (deltaHours: number) => {
-    const minDate = new Date(today.getTime() - 24 * 3600 * 1000);
-    const maxDate = new Date(today.getTime() + 11 * 24 * 3600 * 1000);
     const next = new Date(safeDate.getTime() + deltaHours * 3600 * 1000);
-    if (next >= minDate && next <= maxDate) {
+    if (next >= minDay && next <= new Date(maxDay.getTime() + 23 * 3600 * 1000)) {
       onChange(toLocalIso(next));
     }
   };
@@ -70,25 +74,18 @@ export function DeparturePicker({ valueLocal, onChange, onClose }: DeparturePick
     const now = new Date();
     now.setMinutes(0, 0, 0);
     now.setHours(now.getHours() + 1);
-    setWindowOffset(0);
+    setViewMonth(new Date(now.getFullYear(), now.getMonth(), 1));
     onChange(toLocalIso(now));
   };
 
-  const setPresetHour = (hr: number) => {
-    const next = new Date(safeDate);
-    next.setHours(hr, 0, 0, 0);
-    onChange(toLocalIso(next));
-  };
-
   return (
-    <Stack spacing={1.4}>
+    <Stack spacing={1.25}>
       <Stack direction="row" justifyContent="space-between" alignItems="center">
         <Stack direction="row" alignItems="center" spacing={0.25}>
           <IconButton
             size="small"
-            disabled={windowOffset <= -1}
-            onClick={() => setWindowOffset((w) => Math.max(-1, w - 3))}
-            aria-label="Earlier dates"
+            onClick={() => setViewMonth(new Date(year, month - 1, 1))}
+            aria-label="Previous month"
           >
             <ChevronLeftRoundedIcon sx={{ fontSize: 17 }} />
           </IconButton>
@@ -97,9 +94,8 @@ export function DeparturePicker({ valueLocal, onChange, onClose }: DeparturePick
           </Typography>
           <IconButton
             size="small"
-            disabled={windowOffset >= 5}
-            onClick={() => setWindowOffset((w) => Math.min(5, w + 3))}
-            aria-label="Later dates"
+            onClick={() => setViewMonth(new Date(year, month + 1, 1))}
+            aria-label="Next month"
           >
             <ChevronRightRoundedIcon sx={{ fontSize: 17 }} />
           </IconButton>
@@ -124,37 +120,60 @@ export function DeparturePicker({ valueLocal, onChange, onClose }: DeparturePick
       </Stack>
 
       <Box sx={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 0.25, textAlign: "center" }}>
-        {days.map((d) => {
-          const active = d.key === activeKey;
-          return (
-            <Stack key={d.key} alignItems="center" spacing={0.45}>
-              <Typography sx={{ fontSize: "0.64rem", fontWeight: 600, color: "var(--text-muted)" }}>
-                {d.weekday}
-              </Typography>
-              <Box
-                component="button"
-                type="button"
-                onClick={() => selectDay(d.date)}
-                className="tabular-nums"
-                sx={{
-                  width: 30,
-                  height: 30,
-                  border: 0,
-                  borderRadius: "50%",
-                  display: "grid",
-                  placeItems: "center",
-                  cursor: "pointer",
-                  fontSize: "0.76rem",
-                  fontWeight: active ? 700 : 500,
-                  bgcolor: active ? "var(--accent-primary)" : "transparent",
-                  color: active ? "var(--accent-primary-contrast)" : "var(--text-primary)",
-                  transition: "background-color 120ms ease",
-                  "&:hover": { bgcolor: active ? "var(--accent-primary-hover)" : "var(--surface-pill)" },
-                }}
-              >
-                {d.dayNum}
-              </Box>
-            </Stack>
+        {WEEKDAYS.map((w) => (
+          <Typography key={w} sx={{ fontSize: "0.64rem", fontWeight: 600, color: "var(--text-muted)", pb: 0.35 }}>
+            {w}
+          </Typography>
+        ))}
+
+        {cells.map((d, idx) => {
+          if (!d) return <Box key={`empty-${idx}`} />;
+          const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+          const active = key === activeKey;
+          const inForecast = d >= minDay && d <= maxDay;
+
+          const btn = (
+            <Box
+              key={key}
+              component="button"
+              type="button"
+              disabled={!inForecast}
+              onClick={() => selectDay(d)}
+              className="tabular-nums"
+              sx={{
+                width: 30,
+                height: 30,
+                mx: "auto",
+                border: 0,
+                borderRadius: "50%",
+                display: "grid",
+                placeItems: "center",
+                cursor: inForecast ? "pointer" : "not-allowed",
+                fontSize: "0.74rem",
+                fontWeight: active ? 700 : 500,
+                bgcolor: active ? "var(--accent-primary)" : "transparent",
+                color: active
+                  ? "var(--accent-primary-contrast)"
+                  : inForecast
+                    ? "var(--text-primary)"
+                    : "var(--text-muted)",
+                opacity: inForecast ? 1 : 0.38,
+                transition: "background-color 120ms ease",
+                "&:hover": inForecast
+                  ? { bgcolor: active ? "var(--accent-primary-hover)" : "var(--surface-pill)" }
+                  : undefined,
+              }}
+            >
+              {d.getDate()}
+            </Box>
+          );
+
+          return inForecast ? (
+            btn
+          ) : (
+            <Tooltip key={key} title="Live hourly forecast available up to 14 days ahead" arrow>
+              <span>{btn}</span>
+            </Tooltip>
           );
         })}
       </Box>
@@ -163,7 +182,7 @@ export function DeparturePicker({ valueLocal, onChange, onClose }: DeparturePick
         direction="row"
         alignItems="center"
         justifyContent="space-between"
-        sx={{ px: 0.75, py: 0.5, borderRadius: "10px", bgcolor: "var(--surface-pill)" }}
+        sx={{ px: 0.75, py: 0.45, borderRadius: "10px", bgcolor: "var(--surface-pill)" }}
       >
         <IconButton size="small" onClick={() => shiftHours(-1)} aria-label="Previous hour">
           <ChevronLeftRoundedIcon fontSize="small" />
@@ -194,36 +213,9 @@ export function DeparturePicker({ valueLocal, onChange, onClose }: DeparturePick
       </Stack>
 
       <Stack direction="row" justifyContent="space-between" alignItems="center">
-        <Stack direction="row" spacing={1}>
-          {[
-            { hr: 6, label: "6 AM" },
-            { hr: 12, label: "12 PM" },
-            { hr: 18, label: "6 PM" },
-          ].map((item) => {
-            const active = safeDate.getHours() === item.hr;
-            return (
-              <Box
-                key={item.hr}
-                component="button"
-                type="button"
-                onClick={() => setPresetHour(item.hr)}
-                sx={{
-                  border: 0,
-                  bgcolor: "transparent",
-                  cursor: "pointer",
-                  p: 0,
-                  fontSize: "0.7rem",
-                  fontWeight: active ? 700 : 500,
-                  color: active ? "var(--accent-primary)" : "var(--text-secondary)",
-                  "&:hover": { color: "var(--text-primary)" },
-                }}
-              >
-                {item.label}
-              </Box>
-            );
-          })}
-        </Stack>
-
+        <Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.66rem" }}>
+          Live Open-Meteo forecast: 14 days
+        </Typography>
         {onClose && (
           <Box
             component="button"

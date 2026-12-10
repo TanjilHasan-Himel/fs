@@ -74,7 +74,7 @@ def fetch_weather_for_points(
         unique = unique[::step][:MAX_POINTS_PER_REQUEST]
 
     now_utc = datetime.now(timezone.utc)
-    days_ahead = max(5, min(14, (departure_utc.astimezone(timezone.utc) - now_utc).days + 5))
+    days_ahead = max(5, min(16, (departure_utc.astimezone(timezone.utc) - now_utc).days + 4))
     date_tag = departure_utc.astimezone(timezone.utc).strftime("%Y%m%d%H")
 
     results: dict[tuple[float, float], dict] = {}
