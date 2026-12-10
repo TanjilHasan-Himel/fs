@@ -45,11 +45,7 @@ def test_heatmap_grid_builds_49_hour_series():
 
 
 @patch("routing.services.http_client.requests.get")
-def test_geocoding_falls_back_from_city_state_to_city_name(mock_get):
-    empty = MagicMock()
-    empty.raise_for_status.return_value = None
-    empty.json.return_value = {"results": []}
-
+def test_geocoding_parses_city_state_and_boosts_admin1_match(mock_get):
     hit = MagicMock()
     hit.raise_for_status.return_value = None
     hit.json.return_value = {
@@ -70,7 +66,8 @@ def test_geocoding_falls_back_from_city_state_to_city_name(mock_get):
             },
         ]
     }
-    mock_get.side_effect = [empty, hit]
+    mock_get.return_value = hit
 
     places = suggest_places("Denver, CO")
     assert places[0]["admin1"] == "Colorado"
+    assert mock_get.call_args.kwargs["params"]["name"] == "Denver"

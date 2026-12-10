@@ -45,8 +45,18 @@ export function useRouteAnalysis() {
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [fitVersion, setFitVersion] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(false);
+  const [slowLoading, setSlowLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    if (!loading) {
+      setSlowLoading(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setSlowLoading(true), 3000);
+    return () => window.clearTimeout(timer);
+  }, [loading]);
 
   const toggleTheme = useCallback(() => {
     setThemeMode((prev) => {
@@ -186,6 +196,7 @@ export function useRouteAnalysis() {
     fitVersion,
     triggerFitAll: () => setFitVersion((v) => v + 1),
     loading,
+    slowLoading,
     error,
     clearError: () => setError(null),
     runAnalysis,

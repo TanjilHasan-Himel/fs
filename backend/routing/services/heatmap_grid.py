@@ -35,16 +35,22 @@ def build_corridor_grid_coords(routes: list[dict], max_points: int = 36) -> list
     threshold = max(0.6, max(lat_step, lon_step) * 1.15)
 
     selected: list[tuple[float, float]] = []
+    seen: set[tuple[float, float]] = set()
     for r in range(rows):
         for c in range(cols):
             lat = round(min_lat + r * lat_step, 2)
             lon = round(min_lon + c * lon_step, 2)
-            if _point_near_corridor(lat, lon, all_pts, threshold):
-                selected.append((lat, lon))
+            pt = (lat, lon)
+            if pt not in seen and _point_near_corridor(lat, lon, all_pts, threshold):
+                seen.add(pt)
+                selected.append(pt)
 
     if not selected:
         selected = [(round((min_lat + max_lat) / 2, 2), round((min_lon + max_lon) / 2, 2))]
-    return selected[:max_points]
+    if len(selected) > max_points:
+        step = len(selected) / max_points
+        selected = [selected[int(i * step)] for i in range(max_points)]
+    return selected
 
 
 def build_heatmap_payload(

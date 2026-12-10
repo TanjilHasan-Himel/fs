@@ -16,6 +16,7 @@ interface LeftCommandRailProps {
   loadWeightLb: number;
   intervalMiles: IntervalMiles;
   loading: boolean;
+  slowLoading: boolean;
   analysis: AnalyzeResponse | null;
   selectedRouteId: string | null;
   onOriginChange: (val: string) => void;
@@ -99,6 +100,15 @@ export function LeftCommandRail(props: LeftCommandRailProps) {
 
         {props.loading && (
           <Stack spacing={1.25}>
+            {props.slowLoading && (
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                sx={{ textAlign: "center", fontWeight: 500 }}
+              >
+                Waking up routing engine...
+              </Typography>
+            )}
             {[0, 1, 2].map((i) => (
               <Skeleton key={i} variant="rounded" height={88} sx={{ borderRadius: 2 }} />
             ))}

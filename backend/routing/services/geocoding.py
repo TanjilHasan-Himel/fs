@@ -67,9 +67,10 @@ def suggest_places(query: str, limit: int = 6) -> list[dict]:
     state_full = US_STATES.get(hint_part.upper(), hint_part).lower()
 
     try:
-        raw = _query_open_meteo(cleaned, limit)
-        if not raw and city_part:
-            raw = _query_open_meteo(city_part, max(limit, 8))
+        if hint_part and city_part:
+            raw = _query_open_meteo(city_part, max(limit, 10))
+        else:
+            raw = _query_open_meteo(cleaned, limit)
     except requests.RequestException as exc:
         logger.warning("Open-Meteo geocoding failed: %s", exc)
         raise GeocodingError("Location lookup service is temporarily unavailable.") from exc

@@ -38,6 +38,7 @@ export default function App() {
         loadWeightLb={state.loadWeightLb}
         intervalMiles={state.intervalMiles}
         loading={state.loading}
+        slowLoading={state.slowLoading}
         analysis={state.analysis}
         selectedRouteId={state.selectedRouteId}
         onOriginChange={state.setOrigin}
