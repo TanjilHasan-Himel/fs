@@ -21,9 +21,9 @@ React + MUI v6 + MapLibre GL JS (frontend/)
 ### Key Features
 - **3 Distinct Route Options:** Uses OpenRouteService (`driving-hgv` truck profile when `ORS_API_KEY` is configured) with automatic key-free **OSRM** fallback and perpendicular-waypoint diversification to return 3 distinct corridors.
 - **ETA-Matched Weather Sampling:** Samples checkpoints every **10, 25, or 50 miles** along each route and queries Open-Meteo in UTC for the truck's **estimated arrival hour** (`departure_time + cumulative_duration`) at each checkpoint.
-- **Zero-Lag 0–48h Heatmap Slider:** Preloads the 48-hour corridor grid in the initial payload so scrubbing or playing the timeline updates MapLibre WebGL layers at 60fps with zero extra API calls.
+- **Zero-Lag 0–48h Weather Corridor & Particles:** Preloads the 48-hour corridor weather grid (wind speed, wind direction, rain, snow) in the initial payload so scrubbing or playing the timeline animates the smooth corridor weather field, wind streamlines, rain/snow particles, and live truck position at 60fps with zero extra API calls.
 - **Instant Load-Weight What-If:** Switching load weight (`20k / 35k / 45k lb` or custom weight) recalculates checkpoint risks, polylines, and route rankings immediately in-memory.
-- **Dark Operational Mode + Light Mode:** Custom MUI v6 theme backed by centralized CSS tokens (`frontend/src/styles/tokens.css`).
+- **Daylight, Satellite & Night Modes + 3D View:** Google Maps / Windy-inspired UI built with custom MUI v6 + centralized CSS tokens (`frontend/src/styles/tokens.css`) and free OpenFreeMap / Esri tiles with 3D perspective toggle.
 
 ---
 
@@ -79,6 +79,13 @@ cp .env.example .env
 npm run dev
 ```
 Open `http://localhost:5173`. Vite proxies `/api/*` requests directly to `http://127.0.0.1:8000`.
+
+Run the frontend unit tests and production build:
+```bash
+cd frontend
+npm test
+npm run build
+```
 
 ---
 
